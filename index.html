@@ -1,0 +1,3430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>情绪垃圾桶</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=Ma+Shan+Zheng&display=swap');
+
+:root {
+  --bg-primary: #0a0e27;
+  --bg-secondary: #131842;
+  --bg-card: #1a1f4e;
+  --text-primary: #e0e6ff;
+  --text-secondary: #8892b0;
+  --accent: #4fc3f7;
+  --accent-glow: rgba(79,195,247,0.3);
+  --accent2: #7c4dff;
+  --danger: #ff5252;
+  --success: #69f0ae;
+  --warm: #ffab40;
+  --border: rgba(79,195,247,0.15);
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --glass: rgba(26,31,78,0.85);
+}
+
+[data-theme="pink"] {
+  --bg-primary: #fff0f5;
+  --bg-secondary: #ffe4ef;
+  --bg-card: #ffffff;
+  --text-primary: #4a2040;
+  --text-secondary: #8b6080;
+  --accent: #ff69b4;
+  --accent-glow: rgba(255,105,180,0.3);
+  --accent2: #ff1493;
+  --danger: #dc143c;
+  --success: #32cd32;
+  --warm: #ff8c00;
+  --border: rgba(255,105,180,0.2);
+  --shadow: 0 8px 32px rgba(255,105,180,0.15);
+  --glass: rgba(255,255,255,0.9);
+}
+
+[data-theme="bw"] {
+  --bg-primary: #1a1a1a;
+  --bg-secondary: #2d2d2d;
+  --bg-card: #3a3a3a;
+  --text-primary: #f0f0f0;
+  --text-secondary: #999;
+  --accent: #ffffff;
+  --accent-glow: rgba(255,255,255,0.2);
+  --accent2: #cccccc;
+  --danger: #ff4444;
+  --success: #44ff44;
+  --warm: #ffaa00;
+  --border: rgba(255,255,255,0.1);
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  --glass: rgba(42,42,42,0.9);
+}
+
+[data-theme="purple"] {
+  --bg-primary: #0d0015;
+  --bg-secondary: #1a0030;
+  --bg-card: #2a0050;
+  --text-primary: #e8d5ff;
+  --text-secondary: #9070b0;
+  --accent: #bf5af2;
+  --accent-glow: rgba(191,90,242,0.3);
+  --accent2: #8b5cf6;
+  --danger: #ff6b9d;
+  --success: #7dffb3;
+  --warm: #ffd060;
+  --border: rgba(191,90,242,0.2);
+  --shadow: 0 8px 32px rgba(100,0,200,0.3);
+  --glass: rgba(42,0,80,0.85);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'ZCOOL QingKe HuangYou', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: all 0.5s ease;
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-primary);
+  opacity: 0.85;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ===== 加载页 ===== */
+#loadingScreen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  transition: opacity 0.8s ease;
+}
+
+#loadingScreen.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#quantumCanvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+
+.loading-title {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: clamp(2rem, 8vw, 4.5rem);
+  background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 3s ease infinite;
+  z-index: 1;
+  text-shadow: none;
+  filter: drop-shadow(0 0 20px var(--accent-glow));
+  margin-bottom: 8px;
+}
+
+.loading-subtitle {
+  font-size: clamp(0.8rem, 3vw, 1.1rem);
+  color: var(--text-secondary);
+  z-index: 1;
+  margin-bottom: 40px;
+  letter-spacing: 4px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+.progress-container {
+  width: min(80%, 400px);
+  z-index: 1;
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 4px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.progress-text {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  z-index: 1;
+}
+
+/* ===== 主应用 ===== */
+#app {
+  display: none;
+  min-height: 100vh;
+  padding-bottom: 100px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+
+#app.show {
+  display: block;
+  animation: fadeIn 0.8s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 顶部栏 */
+.top-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+}
+
+.app-logo {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 1.4rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 36px; height: 36px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  transition: all 0.3s ease;
+}
+
+.icon-btn:hover, .icon-btn:active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+}
+
+/* 主页内容 */
+.main-content {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.welcome-section {
+  text-align: center;
+  padding: 30px 0 20px;
+}
+
+.welcome-greeting {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: clamp(1.5rem, 5vw, 2.2rem);
+  margin-bottom: 8px;
+}
+
+.welcome-desc {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* 功能卡片 */
+.feature-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.feature-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: linear-gradient(135deg, var(--accent-glow), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.feature-card:hover::before,
+.feature-card:active::before {
+  opacity: 1;
+}
+
+.card-icon {
+  font-size: 2.5rem;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.card-desc {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  position: relative;
+}
+
+/* ===== 页面视图 ===== */
+.page-view {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: var(--bg-primary);
+  z-index: 200;
+  overflow-y: auto;
+  animation: slideUp 0.4s ease;
+}
+
+.page-view.active {
+  display: block;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.back-btn {
+  width: 36px; height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1.3rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  margin-right: 12px;
+}
+
+.back-btn:active {
+  background: var(--accent-glow);
+}
+
+.page-title {
+  font-size: 1.15rem;
+  font-weight: bold;
+}
+
+.page-body {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px 16px 100px;
+}
+
+/* ===== 垃圾桶页面 ===== */
+.trash-textarea {
+  width: 100%;
+  min-height: 200px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.3s;
+  line-height: 1.6;
+}
+
+.trash-textarea:focus {
+  border-color: var(--accent);
+}
+
+.trash-textarea::placeholder {
+  color: var(--text-secondary);
+}
+
+.throw-btn {
+  width: 100%;
+  padding: 16px;
+  margin-top: 20px;
+  background: linear-gradient(135deg, var(--danger), #ff1744);
+  border: none;
+  border-radius: 14px;
+  color: white;
+  font-size: 1.1rem;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  letter-spacing: 2px;
+}
+
+.throw-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(255,82,82,0.4);
+}
+
+.throw-btn:active {
+  transform: scale(0.97);
+}
+
+/* 抛弃动画 */
+.throw-animation-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+
+.throw-animation-overlay.active {
+  display: flex;
+}
+
+.paper-ball {
+  width: 80px; height: 80px;
+  background: #f5f5f5;
+  border-radius: 50%;
+  position: relative;
+  box-shadow: inset -5px -5px 15px rgba(0,0,0,0.1), inset 5px 5px 15px rgba(255,255,255,0.8);
+}
+
+.paper-ball::before, .paper-ball::after {
+  content: '';
+  position: absolute;
+  background: rgba(0,0,0,0.05);
+  border-radius: 50%;
+}
+
+.paper-ball::before {
+  width: 30px; height: 20px;
+  top: 20px; left: 15px;
+  transform: rotate(-20deg);
+}
+
+.paper-ball::after {
+  width: 25px; height: 15px;
+  top: 40px; left: 35px;
+  transform: rotate(30deg);
+}
+
+.paper-ball.animate {
+  animation: throwAway 1.2s ease-in forwards;
+}
+
+@keyframes throwAway {
+  0% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+  30% { transform: scale(0.9) translateY(-80px) rotate(90deg); opacity: 1; }
+  60% { transform: scale(0.7) translateY(-40px) rotate(270deg); opacity: 0.8; }
+  100% { transform: scale(0.1) translateY(300px) rotate(720deg); opacity: 0; }
+}
+
+/* 祝福弹窗 */
+.blessing-modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.blessing-modal.active {
+  display: flex;
+  animation: fadeIn 0.5s ease;
+}
+
+.blessing-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 32px 24px;
+  text-align: center;
+  max-width: 360px;
+  width: 100%;
+  position: relative;
+}
+
+.blessing-emoji {
+  font-size: 3rem;
+  margin-bottom: 16px;
+}
+
+.blessing-text {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+}
+
+.blessing-close-btn {
+  padding: 12px 40px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 1rem;
+  font-family: inherit;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* ===== 纪念笔记页面 ===== */
+.note-actions-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+}
+
+.search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.add-note-btn {
+  width: 46px; height: 46px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 1.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 标签区 */
+.tags-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+  scrollbar-width: none;
+}
+
+.tags-scroll::-webkit-scrollbar { display: none; }
+
+.tag-chip {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: inherit;
+}
+
+.tag-chip.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.tag-chip.positive {
+  border-color: rgba(105,240,174,0.3);
+}
+
+.tag-chip.positive.active {
+  background: var(--success);
+  color: #0a0e27;
+  border-color: var(--success);
+}
+
+/* 笔记列表 */
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.note-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  transition: all 0.3s ease;
+}
+
+.note-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.note-tag-badge {
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  background: var(--accent-glow);
+  color: var(--accent);
+}
+
+.note-tag-badge.positive {
+  background: rgba(105,240,174,0.15);
+  color: var(--success);
+}
+
+.note-date {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.note-text {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.note-item-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+
+.note-action-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.note-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.note-action-btn.delete:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-secondary);
+}
+
+.empty-state-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+/* ===== 写笔记弹窗 ===== */
+.write-modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  z-index: 300;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.write-modal.active {
+  display: flex;
+  animation: fadeIn 0.3s ease;
+}
+
+.write-panel {
+  background: var(--bg-secondary);
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  max-width: 600px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 20px 16px 40px;
+  padding-bottom: env(safe-area-inset-bottom, 40px);
+  animation: slideUp 0.3s ease;
+}
+
+.write-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.write-panel-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.write-panel-close {
+  width: 32px; height: 32px;
+  border: none;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-radius: 50%;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.write-textarea {
+  width: 100%;
+  min-height: 150px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+
+.write-textarea:focus {
+  border-color: var(--accent);
+}
+
+.write-tags-label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.write-tags-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.write-tag {
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.write-tag.selected {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.write-tag.positive.selected {
+  background: var(--success);
+  color: #0a0e27;
+  border-color: var(--success);
+}
+
+.save-note-btn {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 14px;
+  color: white;
+  font-size: 1.05rem;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  letter-spacing: 1px;
+}
+
+/* ===== 温暖信件 ===== */
+.warmth-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7);
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.warmth-overlay.active {
+  display: flex;
+}
+
+.letter-envelope {
+  width: min(90%, 380px);
+  cursor: pointer;
+  perspective: 1000px;
+}
+
+.envelope-body {
+  background: linear-gradient(145deg, #e8d5b8, #f5e6d0);
+  border-radius: 8px;
+  padding: 40px 30px;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  transition: all 0.5s ease;
+}
+
+.envelope-body::before {
+  content: '✉';
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.envelope-hint {
+  color: #8b7355;
+  font-size: 0.9rem;
+}
+
+.letter-content {
+  display: none;
+  background: #fffef9;
+  border-radius: 16px;
+  padding: 30px 24px;
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  animation: unfold 0.6s ease;
+}
+
+@keyframes unfold {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.letter-header-text {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 1.4rem;
+  color: #5a4a3a;
+  margin-bottom: 16px;
+}
+
+.letter-body-text {
+  font-size: 1rem;
+  line-height: 1.8;
+  color: #6b5a4a;
+  margin-bottom: 8px;
+  word-break: break-word;
+  min-height: 60px;
+}
+
+.letter-tag-info {
+  font-size: 0.78rem;
+  color: #a08060;
+  margin-bottom: 6px;
+}
+
+.letter-date-info {
+  font-size: 0.75rem;
+  color: #b0a090;
+  margin-bottom: 20px;
+}
+
+.letter-close-btn {
+  padding: 10px 36px;
+  background: linear-gradient(135deg, var(--warm), #ff8f00);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 0.95rem;
+  font-family: inherit;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* ===== 主题切换面板 ===== */
+.theme-panel {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 500;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.theme-panel.active {
+  display: flex;
+  animation: fadeIn 0.3s ease;
+}
+
+.theme-panel-inner {
+  background: var(--bg-secondary);
+  border-radius: 24px 24px 0 0;
+  padding: 24px 20px 36px;
+  width: 100%;
+  max-width: 500px;
+  animation: slideUp 0.3s ease;
+}
+
+.theme-panel-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.theme-option {
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: var(--bg-card);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.3s ease;
+  font-family: inherit;
+  color: var(--text-primary);
+}
+
+.theme-option.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 15px var(--accent-glow);
+}
+
+.theme-preview {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.theme-dot {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+}
+
+.theme-option-name {
+  font-size: 0.85rem;
+}
+
+/* ===== 数据管理面板 ===== */
+.data-panel {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 500;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.data-panel.active {
+  display: flex;
+  animation: fadeIn 0.3s ease;
+}
+
+.data-panel-inner {
+  background: var(--bg-secondary);
+  border-radius: 24px 24px 0 0;
+  padding: 24px 20px 36px;
+  width: 100%;
+  max-width: 500px;
+  animation: slideUp 0.3s ease;
+}
+
+.data-panel-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.data-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.data-btn {
+  padding: 15px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.3s;
+}
+
+.data-btn:hover {
+  border-color: var(--accent);
+}
+
+.data-btn-icon {
+  font-size: 1.3rem;
+}
+
+.data-btn.danger {
+  border-color: rgba(255,82,82,0.3);
+}
+
+.data-btn.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+/* ===== 情绪统计页面 ===== */
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stats-overview-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 12px;
+  text-align: center;
+}
+
+.stats-overview-num {
+  font-size: 2rem;
+  font-weight: bold;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 6px;
+}
+
+.stats-overview-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.stats-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.stats-section-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-bottom: 16px;
+}
+
+/* 情绪条形图 */
+.emotion-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.emotion-bar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.emotion-bar-label {
+  min-width: 70px;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.emotion-bar-track {
+  flex: 1;
+  height: 24px;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+.emotion-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 12px;
+  transition: width 0.6s ease;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
+}
+
+.emotion-bar-fill.positive {
+  background: linear-gradient(90deg, var(--success), #4caf50);
+}
+
+.emotion-bar-count {
+  font-size: 0.75rem;
+  color: white;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* 趋势图 */
+.trend-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 180px;
+  gap: 4px;
+  padding: 10px 0;
+}
+
+.trend-bar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.trend-bar-col {
+  width: 100%;
+  min-height: 2px;
+  background: var(--bg-secondary);
+  border-radius: 6px 6px 0 0;
+  position: relative;
+  transition: all 0.3s;
+}
+
+.trend-bar-positive {
+  background: linear-gradient(to top, var(--success), #4caf50);
+}
+
+.trend-bar-negative {
+  background: linear-gradient(to top, var(--accent), var(--accent2));
+}
+
+.trend-bar-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* 情绪日历 */
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.calendar-nav-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-month {
+  font-size: 1rem;
+  font-weight: bold;
+}
+
+.emotion-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.calendar-day {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.calendar-day.has-note {
+  background: var(--accent-glow);
+  color: var(--text-primary);
+  font-weight: bold;
+}
+
+.calendar-day.positive {
+  background: rgba(105,240,174,0.2);
+  color: var(--success);
+}
+
+.calendar-day.negative {
+  background: var(--accent-glow);
+  color: var(--accent);
+}
+
+.calendar-day.today {
+  border: 2px solid var(--accent);
+}
+
+.calendar-day.empty {
+  background: transparent;
+}
+
+.calendar-day-dot {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* ===== 加密锁屏 ===== */
+.lock-screen {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-primary);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+}
+
+.lock-screen.active {
+  display: flex;
+}
+
+.lock-container {
+  text-align: center;
+  padding: 40px 30px;
+  max-width: 400px;
+  width: 90%;
+}
+
+.lock-icon {
+  font-size: 4rem;
+  margin-bottom: 20px;
+  animation: lockPulse 2s ease-in-out infinite;
+}
+
+@keyframes lockPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.lock-title {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 2rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+
+.lock-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin-bottom: 30px;
+}
+
+.lock-input {
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: inherit;
+  text-align: center;
+  outline: none;
+  margin-bottom: 16px;
+  transition: border-color 0.3s;
+}
+
+.lock-input:focus {
+  border-color: var(--accent);
+}
+
+.lock-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 1.05rem;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.lock-btn:active {
+  transform: scale(0.97);
+}
+
+.lock-hint {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--danger);
+  min-height: 20px;
+}
+
+.lock-settings-btn {
+  margin-top: 30px;
+  padding: 10px 20px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.lock-settings-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 密码设置弹窗 */
+.lock-settings-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.7);
+  z-index: 100000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lock-settings-modal.active {
+  display: flex;
+  animation: fadeIn 0.3s ease;
+}
+
+.lock-settings-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px 24px;
+  max-width: 400px;
+  width: 100%;
+}
+
+.lock-settings-title {
+  font-size: 1.3rem;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.lock-settings-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.lock-settings-section {
+  margin-bottom: 16px;
+}
+
+.lock-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.lock-settings-input {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.lock-settings-input:focus {
+  border-color: var(--accent);
+}
+
+.lock-settings-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.lock-settings-btn-cancel,
+.lock-settings-btn-save {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.lock-settings-btn-cancel {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.lock-settings-btn-save {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  color: white;
+}
+
+.lock-settings-danger {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.lock-settings-btn-remove {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  border: 1px solid rgba(255,82,82,0.3);
+  border-radius: 10px;
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.lock-settings-btn-remove:hover {
+  background: rgba(255,82,82,0.1);
+}
+/* ===== 欢迎弹窗 ===== */
+.welcome-modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  z-index: 10001;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.welcome-modal-overlay.active {
+  display: flex;
+  animation: fadeIn 0.5s ease;
+}
+
+.welcome-modal-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 30px 22px 24px;
+  max-width: 420px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.welcome-modal-logo {
+  width: 120px;
+  height: auto;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.welcome-modal-title {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 1.6rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 20px;
+}
+
+.welcome-modal-section {
+  text-align: left;
+  margin-bottom: 18px;
+}
+
+.welcome-modal-section-title {
+  font-size: 1rem;
+  font-weight: bold;
+  color: var(--accent);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.welcome-modal-section p {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin: 0;
+}
+
+.welcome-modal-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+  margin: 16px 0;
+}
+
+.welcome-modal-copyright {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+
+.welcome-modal-btns {
+  display: flex;
+  gap: 12px;
+}
+
+.welcome-modal-btn {
+  flex: 1;
+  padding: 13px 10px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.welcome-modal-btn.primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  color: white;
+}
+
+.welcome-modal-btn.secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.welcome-modal-btn.secondary:active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  padding: 12px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  z-index: 99999;
+  opacity: 0;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 确认弹窗 */
+.confirm-modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.confirm-modal.active {
+  display: flex;
+}
+
+.confirm-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px 24px;
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+}
+
+.confirm-text {
+  font-size: 1rem;
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+
+.confirm-btns {
+  display: flex;
+  gap: 12px;
+}
+
+.confirm-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 0.95rem;
+  font-family: inherit;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.confirm-btn.cancel {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.confirm-btn.ok {
+  background: var(--danger);
+  color: white;
+  border: none;
+}
+
+/* 统计信息 */
+.stats-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-item {
+  flex: 1;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* 隐藏文件输入 */
+#importFileInput {
+  display: none;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+</style>
+</head>
+<body data-theme="blue">
+
+<!-- 加载页面 -->
+<div id="loadingScreen">
+  <canvas id="quantumCanvas"></canvas>
+  <img src="https://i.postimg.cc/BZM4yndW/retouch-2026030700281361.png" style="width: 80px; height: 80px; border-radius: 18px; margin-bottom: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.3); z-index: 1;" alt="图标"> <div class="loading-title">情绪垃圾桶</div>
+  <div class="loading-subtitle">释放心灵 · 拥抱温暖</div>
+  <div class="progress-container">
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-text" id="progressText">正在初始化...</div>
+  </div>
+</div>
+
+<!-- 主应用 -->
+<div id="app">
+  <!-- 顶部栏 -->
+  <div class="top-bar">
+    <div class="app-logo">情绪垃圾桶</div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="openThemePanel()" title="主题">🎨</button>
+      <button class="icon-btn" onclick="openDataPanel()" title="数据">📦</button>
+    </div>
+  </div>
+
+  <!-- 主页内容 -->
+  <div class="main-content">
+    <div class="welcome-section">
+      <div class="welcome-greeting" id="greetingText">你好呀 ☁️</div>
+      <div class="welcome-desc">今天想做点什么呢？</div>
+    </div>
+
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-item">
+        <div class="stat-num" id="statThrown">0</div>
+        <div class="stat-label">已丢弃</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="statNotes">0</div>
+        <div class="stat-label">笔记数</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="statWarm">0</div>
+        <div class="stat-label">温暖次数</div>
+      </div>
+    </div>
+
+    <div class="feature-cards">
+      <div class="feature-card" onclick="openPage('trash')">
+        <div class="card-icon">🗑️</div>
+        <div class="card-title">垃圾桶</div>
+        <div class="card-desc">写下那些让你不愉快的事，然后勇敢地把它们丢掉吧</div>
+      </div>
+      <div class="feature-card" onclick="openPage('notes')">
+        <div class="card-icon">📝</div>
+        <div class="card-title">纪念笔记</div>
+        <div class="card-desc">记录生活中的点滴，无论悲喜，都值得被铭记</div>
+      </div>
+      <div class="feature-card" onclick="openStatsPage()">
+        <div class="card-icon">📊</div>
+        <div class="card-title">情绪统计</div>
+        <div class="card-desc">查看你的情绪变化趋势，了解自己的心理状态</div>
+      </div>
+      <div class="feature-card" onclick="getWarmth()">
+        <div class="card-icon">🌸</div>
+        <div class="card-title">给我一点温暖</div>
+        <div class="card-desc">在低落的时候，让一段美好的回忆给你力量</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 垃圾桶页面 -->
+<div class="page-view" id="trashPage">
+  <div class="page-header">
+    <button class="back-btn" onclick="closePage('trashPage')">←</button>
+    <div class="page-title">🗑️ 情绪垃圾桶</div>
+  </div>
+  <div class="page-body">
+    <textarea class="trash-textarea" id="trashInput" placeholder="把那些让你难过、愤怒、不安的事情写在这里...&#10;&#10;写完之后，勇敢地把它丢掉吧 🌊"></textarea>
+    <button class="throw-btn" onclick="throwAway()">🔥 丢掉它！</button>
+  </div>
+</div>
+<!-- 情绪统计页面 -->
+<div class="page-view" id="statsPage">
+  <div class="page-header">
+    <button class="back-btn" onclick="closePage('statsPage')">←</button>
+    <div class="page-title">📊 情绪统计</div>
+  </div>
+  <div class="page-body">
+    
+    <!-- 总览卡片 -->
+    <div class="stats-overview">
+      <div class="stats-overview-item">
+        <div class="stats-overview-num" id="totalNotesCount">0</div>
+        <div class="stats-overview-label">总笔记数</div>
+      </div>
+      <div class="stats-overview-item">
+        <div class="stats-overview-num" id="positiveCount">0</div>
+        <div class="stats-overview-label">正面情绪</div>
+      </div>
+      <div class="stats-overview-item">
+        <div class="stats-overview-num" id="negativeCount">0</div>
+        <div class="stats-overview-label">负面情绪</div>
+      </div>
+    </div>
+
+    <!-- 情绪占比 -->
+    <div class="stats-section">
+      <div class="stats-section-title">🎭 情绪分布</div>
+      <div class="emotion-bars" id="emotionBars"></div>
+    </div>
+
+    <!-- 最近趋势 -->
+    <div class="stats-section">
+      <div class="stats-section-title">📈 最近7天趋势</div>
+      <div class="trend-chart" id="trendChart"></div>
+    </div>
+
+    <!-- 情绪日历 -->
+    <div class="stats-section">
+      <div class="stats-section-title">📅 本月情绪日历</div>
+      <div class="calendar-header">
+        <button class="calendar-nav-btn" onclick="changeMonth(-1)">←</button>
+        <div class="calendar-month" id="calendarMonth"></div>
+        <button class="calendar-nav-btn" onclick="changeMonth(1)">→</button>
+      </div>
+      <div class="emotion-calendar" id="emotionCalendar"></div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- 纪念笔记页面 -->
+<div class="page-view" id="notesPage">
+  <div class="page-header">
+    <button class="back-btn" onclick="closePage('notesPage')">←</button>
+    <div class="page-title">📝 纪念笔记</div>
+  </div>
+  <div class="page-body">
+    <div class="note-actions-bar">
+      <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索笔记内容..." oninput="filterNotes()">
+      <button class="add-note-btn" onclick="openWriteModal()">+</button>
+    </div>
+    <div class="tags-scroll" id="tagsScroll"></div>
+    <div class="notes-list" id="notesList"></div>
+  </div>
+</div>
+
+<!-- 写笔记弹窗 -->
+<div class="write-modal" id="writeModal" onclick="if(event.target===this)closeWriteModal()">
+  <div class="write-panel">
+    <div class="write-panel-header">
+      <div class="write-panel-title" id="writePanelTitle">写笔记</div>
+      <button class="write-panel-close" onclick="closeWriteModal()">✕</button>
+    </div>
+    <textarea class="write-textarea" id="writeInput" placeholder="写下你想记录的事情..."></textarea>
+    <div class="write-tags-label">选择情绪标签：</div>
+    <div class="write-tags-grid" id="writeTagsGrid"></div>
+    <button class="save-note-btn" id="saveNoteBtn" onclick="saveNote()">💾 保存笔记</button>
+  </div>
+</div>
+
+<!-- 抛弃动画 -->
+<div class="throw-animation-overlay" id="throwOverlay">
+  <div class="paper-ball" id="paperBall"></div>
+</div>
+
+<!-- 祝福弹窗 -->
+<div class="blessing-modal" id="blessingModal" onclick="if(event.target===this)closeBlessingModal()">
+  <div class="blessing-content">
+    <div class="blessing-emoji" id="blessingEmoji">🌈</div>
+    <div class="blessing-text" id="blessingText"></div>
+    <button class="blessing-close-btn" onclick="closeBlessingModal()">我知道了 💪</button>
+  </div>
+</div>
+
+<!-- 温暖信件 -->
+<div class="warmth-overlay" id="warmthOverlay" onclick="if(event.target===this)closeWarmth()">
+  <div class="letter-envelope" id="letterEnvelope" onclick="openLetter()">
+    <div class="envelope-body" id="envelopeBody">
+      <div class="envelope-hint">点击打开这封信 💌</div>
+    </div>
+  </div>
+  <div class="letter-content" id="letterContent" style="display:none;">
+    <div class="letter-header-text">一段温暖的回忆 🌻</div>
+    <div class="letter-body-text" id="letterBodyText"></div>
+    <div class="letter-tag-info" id="letterTagInfo"></div>
+    <div class="letter-date-info" id="letterDateInfo"></div>
+    <button class="letter-close-btn" onclick="closeWarmth()">收好这份温暖 ☀️</button>
+  </div>
+</div>
+
+<!-- 主题切换面板 -->
+<div class="theme-panel" id="themePanel" onclick="closeThemePanelOutside(event)">
+  <div class="theme-panel-inner">
+    <div class="theme-panel-title">🎨 选择主题</div>
+
+<!-- 新增背景设置区域 -->
+<div style="margin-bottom: 20px; padding: 16px; background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border);">
+  <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 12px;">📷 主页背景</div>
+  <div style="display: flex; gap: 8px;">
+    <button class="data-btn" style="flex: 1; padding: 10px; font-size: 0.85rem;" onclick="uploadBackground()">
+      <span>上传图片</span>
+    </button>
+    <button class="data-btn" style="flex: 1; padding: 10px; font-size: 0.85rem;" onclick="removeBackground()">
+      <span>移除背景</span>
+    </button>
+  </div>
+  <div id="bgPreview" style="margin-top: 10px; text-align: center; font-size: 0.75rem; color: var(--text-secondary);"></div>
+</div>
+
+<div class="theme-options">
+      <div class="theme-option active" data-theme="blue" onclick="setTheme('blue')">
+        <div class="theme-preview">
+          <div class="theme-dot" style="background:#0a0e27;"></div>
+          <div class="theme-dot" style="background:#4fc3f7;"></div>
+          <div class="theme-dot" style="background:#7c4dff;"></div>
+        </div>
+        <div class="theme-option-name">蓝黑</div>
+      </div>
+      <div class="theme-option" data-theme="pink" onclick="setTheme('pink')">
+        <div class="theme-preview">
+          <div class="theme-dot" style="background:#fff0f5;"></div>
+          <div class="theme-dot" style="background:#ff69b4;"></div>
+          <div class="theme-dot" style="background:#ff1493;"></div>
+        </div>
+        <div class="theme-option-name">粉白</div>
+      </div>
+      <div class="theme-option" data-theme="bw" onclick="setTheme('bw')">
+        <div class="theme-preview">
+          <div class="theme-dot" style="background:#1a1a1a;"></div>
+          <div class="theme-dot" style="background:#ffffff;"></div>
+          <div class="theme-dot" style="background:#999999;"></div>
+        </div>
+        <div class="theme-option-name">黑白</div>
+      </div>
+      <div class="theme-option" data-theme="purple" onclick="setTheme('purple')">
+        <div class="theme-preview">
+          <div class="theme-dot" style="background:#0d0015;"></div>
+          <div class="theme-dot" style="background:#bf5af2;"></div>
+          <div class="theme-dot" style="background:#8b5cf6;"></div>
+        </div>
+        <div class="theme-option-name">紫黑</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 数据管理面板 -->
+<div class="data-panel" id="dataPanel" onclick="closeDataPanelOutside(event)">
+  <div class="data-panel-inner">
+    <div class="data-panel-title">📦 数据管理</div>
+    <div class="data-btns">
+      <button class="data-btn" onclick="exportData()">
+        <span class="data-btn-icon">📤</span>
+        <span>导出所有数据</span>
+      </button>
+      <button class="data-btn" onclick="triggerImport()">
+        <span class="data-btn-icon">📥</span>
+        <span>导入数据</span>
+      </button>
+      <button class="data-btn" onclick="showLockSettings()">
+  <span class="data-btn-icon">🔐</span>
+  <span>密码设置</span>
+</button>
+      <button class="data-btn danger" onclick="confirmClearData()">
+        <span class="data-btn-icon">🗑️</span>
+        <span>清空所有数据</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="confirm-modal" id="confirmModal" onclick="if(event.target===this)closeConfirm()">
+  <div class="confirm-box">
+    <div class="confirm-text" id="confirmText"></div>
+    <div class="confirm-btns">
+      <button class="confirm-btn cancel" onclick="closeConfirm()">取消</button>
+      <button class="confirm-btn ok" id="confirmOkBtn">确定</button>
+    </div>
+  </div>
+</div>
+<!-- 加密验证页面 -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-container">
+    <img src="https://i.postimg.cc/BZM4yndW/retouch-2026030700281361.png" style="width: 90px; height: 90px; border-radius: 20px; margin-bottom: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.3);" alt="图标">
+<div class="lock-title">情绪垃圾桶</div>
+    <div class="lock-subtitle">请输入密码解锁</div>
+    <input type="password" class="lock-input" id="lockInput" placeholder="输入密码" autocomplete="off">
+    <button class="lock-btn" onclick="verifyPassword()">解锁</button>
+    <div class="lock-hint" id="lockHint"></div>
+    <button class="lock-settings-btn" onclick="showLockSettings()">⚙️ 密码设置</button>
+  </div>
+</div>
+
+<!-- 密码设置弹窗 -->
+<div class="lock-settings-modal" id="lockSettingsModal" onclick="if(event.target===this)closeLockSettings()">
+  <div class="lock-settings-box">
+    <div class="lock-settings-title">🔐 密码设置</div>
+    <div class="lock-settings-desc">首次设置密码后，每次打开网页都需要输入密码</div>
+    
+    <div class="lock-settings-section">
+      <label class="lock-label">新密码</label>
+      <input type="password" class="lock-settings-input" id="newPassword" placeholder="至少4位">
+    </div>
+    
+    <div class="lock-settings-section">
+      <label class="lock-label">确认密码</label>
+      <input type="password" class="lock-settings-input" id="confirmPassword" placeholder="再次输入密码">
+    </div>
+    
+    <div class="lock-settings-btns">
+      <button class="lock-settings-btn-cancel" onclick="closeLockSettings()">取消</button>
+      <button class="lock-settings-btn-save" onclick="savePassword()">保存</button>
+    </div>
+    
+    <div class="lock-settings-danger">
+      <button class="lock-settings-btn-remove" onclick="removePassword()">🗑️ 移除密码保护</button>
+    </div>
+  </div>
+</div>
+<!-- 欢迎弹窗 -->
+<div class="welcome-modal-overlay" id="welcomeModal" onclick="if(event.target===this)closeWelcomeModal(false)">
+  <div class="welcome-modal-box">
+    <img src="https://i.postimg.cc/HxT1ZqzH/retouch-2026030700270171.png" class="welcome-modal-logo" alt="LOGO">
+    <div class="welcome-modal-title">欢迎使用情绪垃圾桶</div>
+    
+    <div class="welcome-modal-section">
+      <div class="welcome-modal-section-title">💡 创作理念</div>
+      <p>每个人都有情绪低落的时刻。情绪垃圾桶希望成为你心灵的一个安全角落——你可以在这里倾倒烦恼、记录感动、回顾温暖。释放情绪不是软弱，而是一种勇敢的自我关怀。</p>
+    </div>
+
+    <div class="welcome-modal-section">
+      <div class="welcome-modal-section-title">📖 使用教程</div>
+      <p>🗑️ <b>垃圾桶</b>：写下让你不开心的事，然后把它丢掉，获得一句温暖的祝福。</p>
+      <p>📝 <b>纪念笔记</b>：记录生活中的喜怒哀乐，为每条笔记标记情绪标签。</p>
+      <p>📊 <b>情绪统计</b>：查看你的情绪分布、趋势变化和情绪日历。</p>
+      <p>🌸 <b>给我温暖</b>：从你记录的美好回忆中，随机收到一封温暖的信。</p>
+      <p>🎨 <b>主题切换</b>：支持蓝黑、粉白、黑白、紫黑四种主题，还可以自定义背景。</p>
+      <p>🔐 <b>密码保护</b>：在数据管理中设置密码，保护你的隐私。</p>
+    </div>
+
+    <div class="welcome-modal-divider"></div>
+
+    <div class="welcome-modal-copyright">
+      © 2026 情绪垃圾桶 · 由 <b>心田</b> 用心制作<br>
+      愿这个小工具能给你带来一点点温暖 🌻
+    </div>
+
+    <div class="welcome-modal-btns">
+      <button class="welcome-modal-btn secondary" onclick="closeWelcomeModal(true)">不再提醒</button>
+      <button class="welcome-modal-btn primary" onclick="closeWelcomeModal(false)">我知道了</button>
+    </div>
+  </div>
+</div>
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 文件输入 -->
+<input type="file" id="importFileInput" accept=".json" onchange="importData(event)">
+<input type="file" id="bgFileInput" accept="image/*" onchange="handleBackgroundUpload(event)" style="display: none;">
+
+<script>
+// ===== 数据库管理 =====
+class EmotionDB {
+  constructor() {
+    this.dbName = 'EmotionTrashDB';
+    this.dbVersion = 1;
+    this.db = null;
+  }
+
+  open() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(this.dbName, this.dbVersion);
+      request.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('notes')) {
+          const store = db.createObjectStore('notes', { keyPath: 'id' });
+          store.createIndex('tag', 'tag', { unique: false });
+          store.createIndex('createdAt', 'createdAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('stats')) {
+          db.createObjectStore('stats', { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains('settings')) {
+          db.createObjectStore('settings', { keyPath: 'key' });
+        }
+      };
+      request.onsuccess = (e) => {
+        this.db = e.target.result;
+        resolve(this.db);
+      };
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  _getStore(storeName, mode = 'readonly') {
+    const tx = this.db.transaction(storeName, mode);
+    return tx.objectStore(storeName);
+  }
+
+  addNote(note) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('notes', 'readwrite');
+      const request = store.put(note);
+      request.onsuccess = () => resolve(note);
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  deleteNote(id) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('notes', 'readwrite');
+      const request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  getAllNotes() {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('notes');
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  getStat(key) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('stats');
+      const request = store.get(key);
+      request.onsuccess = () => resolve(request.result ? request.result.value : 0);
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  setStat(key, value) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('stats', 'readwrite');
+      const request = store.put({ key, value });
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  getSetting(key) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('settings');
+      const request = store.get(key);
+      request.onsuccess = () => resolve(request.result ? request.result.value : null);
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  setSetting(key, value) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('settings', 'readwrite');
+      const request = store.put({ key, value });
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  clearAll() {
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(['notes', 'stats', 'settings'], 'readwrite');
+      tx.objectStore('notes').clear();
+      tx.objectStore('stats').clear();
+      tx.objectStore('settings').clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async exportAll() {
+    const notes = await this.getAllNotes();
+    const thrown = await this.getStat('thrown');
+    const warmCount = await this.getStat('warmCount');
+    const theme = await this.getSetting('theme');
+    const backgroundImage = await this.getSetting('backgroundImage');
+    return {
+      version: 1,
+      exportDate: new Date().toISOString(),
+      notes,
+      stats: { thrown, warmCount },
+      settings: { theme, backgroundImage }
+    };
+  }
+
+  async importAll(data) {
+    await this.clearAll();
+    if (data.notes && Array.isArray(data.notes)) {
+      for (const note of data.notes) {
+        await this.addNote(note);
+      }
+    }
+    if (data.stats) {
+      if (data.stats.thrown !== undefined) await this.setStat('thrown', data.stats.thrown);
+      if (data.stats.warmCount !== undefined) await this.setStat('warmCount', data.stats.warmCount);
+    }
+    if (data.settings) {
+      if (data.settings.theme) {
+        await this.setSetting('theme', data.settings.theme);
+      }
+      if (data.settings.backgroundImage !== undefined) {
+        await this.setSetting('backgroundImage', data.settings.backgroundImage);
+      }
+    }
+  }
+}
+
+const db = new EmotionDB();
+
+// ===== 情绪标签定义 =====
+const TAGS = [
+  { name: '开心', emoji: '😊', positive: true },
+  { name: '感动', emoji: '🥹', positive: true },
+  { name: '幸福', emoji: '🥰', positive: true },
+  { name: '自豪', emoji: '💪', positive: true },
+  { name: '悲伤', emoji: '😢', positive: false },
+  { name: '愤怒', emoji: '😠', positive: false },
+  { name: '焦虑', emoji: '😰', positive: false },
+  { name: '孤独', emoji: '🥀', positive: false },
+  { name: '迷茫', emoji: '🌫️', positive: false },
+  { name: '遗憾', emoji: '😔', positive: false },
+  { name: '疲惫', emoji: '😩', positive: false },
+  { name: '平静', emoji: '🍃', positive: false }
+];
+
+const POSITIVE_TAGS = TAGS.filter(t => t.positive).map(t => t.name);
+
+// ===== 祝福语 =====
+const BLESSINGS = [
+  "过去的事就让它过去吧，你值得更好的明天 🌅",
+  "每一次放下，都是在为自己的心腾出更多空间 💫",
+  "勇敢的人不是不会难过，而是难过之后依然选择前行 🌟",
+  "你已经很棒了,记得对自己温柔一点 🤗",
+  "风会带走阴霾，阳光会重新照耀你 ☀️",
+  "放下不是放弃，而是选择让自己更轻松 🍃",
+  "每一次释怀，都是一次成长的蜕变 🦋",
+  "你值得被这个世界温柔以待 🌸",
+  "不要回头看了，前方还有更美的风景等着你 🌈",
+  "今天的泪水，会浇灌明天的花朵 🌺",
+  "没关系的，慢慢来，一切都会好起来的 🌱",
+  "你比自己想象的要坚强得多 💪",
+  "给自己一个拥抱，你辛苦了 🫂",
+  "黑夜再长，也会迎来黎明 🌄",
+  "你的努力，时间都看得见 ⏰",
+  "别着急，最好的总会在最不经意的时候出现 🎁",
+  "每个人都有低谷期，挺过去就是晴天 ⛅",
+  "你已经做得很好了，真的 ✨",
+  "允许自己偶尔脆弱，这不丢人 🌙",
+  "相信自己，你可以度过任何难关 🔥",
+  "今天的难过，会成为明天的勇气 🦁",
+  "不完美的你，也值得被爱 💝",
+  "休息一下吧，你已经很努力了 ☕",
+  "生活会对你温柔的，只是时间问题 🌻",
+  "你的存在本身就很有意义 🌟"
+];
+
+// ===== 全局状态 =====
+let allNotes = [];
+let currentFilter = 'all';
+let editingNoteId = null;
+let selectedWriteTag = '';
+
+// ===== 量子粒子特效 =====
+function initQuantumEffect() {
+  const canvas = document.getElementById('quantumCanvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, particles = [];
+  let animFrameId;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.size = Math.random() * 2.5 + 0.5;
+      this.speedX = (Math.random() - 0.5) * 0.8;
+      this.speedY = (Math.random() - 0.5) * 0.8;
+      this.opacity = Math.random() * 0.5 + 0.1;
+      this.pulse = Math.random() * Math.PI * 2;
+      this.pulseSpeed = Math.random() * 0.02 + 0.01;
+    }
+    update() {
+      this.x += this.speedX;
+      this.y += this.speedY;
+      this.pulse += this.pulseSpeed;
+      this.opacity = 0.1 + Math.sin(this.pulse) * 0.2 + 0.2;
+      if (this.x < -10 || this.x > w + 10 || this.y < -10 || this.y > h + 10) {
+        this.reset();
+      }
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(79, 195, 247, ${this.opacity})`;
+      ctx.fill();
+      // 光晕
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size * 3, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(79, 195, 247, ${this.opacity * 0.15})`;
+      ctx.fill();
+    }
+  }
+
+  const count = Math.min(80, Math.floor((w * h) / 12000));
+  for (let i = 0; i < count; i++) {
+    particles.push(new Particle());
+  }
+
+  function connectParticles() {
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(79, 195, 247, ${0.08 * (1 - dist / 120)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.update();
+      p.draw();
+    });
+    connectParticles();
+    animFrameId = requestAnimationFrame(animate);
+  }
+  animate();
+
+  // 加载完成后停止粒子动画以节省性能
+  setTimeout(() => {
+    cancelAnimationFrame(animFrameId);
+  }, 5000);
+}
+
+// ===== 加载流程 =====
+async function startLoading() {
+  initQuantumEffect();
+
+  const fill = document.getElementById('progressFill');
+  const text = document.getElementById('progressText');
+
+  const steps = [
+    { p: 15, t: '正在连接数据库...' },
+    { p: 30, t: '加载用户数据...' },
+    { p: 50, t: '初始化情绪引擎...' },
+    { p: 70, t: '准备温暖库...' },
+    { p: 85, t: '渲染界面...' },
+    { p: 100, t: '准备就绪 ✨' }
+  ];
+
+  try {
+    await db.open();
+  } catch (e) {
+    console.error('DB Error:', e);
+  }
+
+  for (let i = 0; i < steps.length; i++) {
+    await delay(400 + Math.random() * 300);
+    fill.style.width = steps[i].p + '%';
+    text.textContent = steps[i].t;
+  }
+
+  // 加载设置
+  // 加载设置
+  try {
+    const savedTheme = await db.getSetting('theme');
+    if (savedTheme) {
+      setTheme(savedTheme, true);
+    }
+    
+    // 加载背景图片
+    const savedBg = await db.getSetting('backgroundImage');
+    if (savedBg) {
+      applyBackground(savedBg);
+    }
+  } catch (e) {}
+
+  // 加载统计
+  await loadStats();
+  // 加载笔记
+  allNotes = await db.getAllNotes();
+
+  await delay(600);
+
+  // 检查是否需要密码验证
+  const hasPassword = await db.getSetting('appPassword');
+  
+  document.getElementById('loadingScreen').classList.add('fade-out');
+  setTimeout(() => {
+    document.getElementById('loadingScreen').style.display = 'none';
+    if (hasPassword) {
+      document.getElementById('lockScreen').classList.add('active');
+      document.getElementById('lockInput').focus();
+    } else {
+      document.getElementById('app').classList.add('show');
+      updateGreeting();
+      showWelcomeModal();
+    }
+  }, 800);
+}
+
+function delay(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+// ===== 问候语 =====
+function updateGreeting() {
+  const hour = new Date().getHours();
+  const el = document.getElementById('greetingText');
+  if (hour < 6) el.textContent = '夜深了，还没睡吗 🌙';
+  else if (hour < 9) el.textContent = '早上好呀 🌅';
+  else if (hour < 12) el.textContent = '上午好 ☀️';
+  else if (hour < 14) el.textContent = '中午好 🌤️';
+  else if (hour < 18) el.textContent = '下午好 🍵';
+  else if (hour < 22) el.textContent = '晚上好 🌆';
+  else el.textContent = '夜深了，注意休息 🌙';
+}
+
+// ===== 统计 =====
+async function loadStats() {
+  try {
+    const thrown = await db.getStat('thrown');
+    const warmCount = await db.getStat('warmCount');
+    const notes = await db.getAllNotes();
+    document.getElementById('statThrown').textContent = thrown || 0;
+    document.getElementById('statNotes').textContent = notes.length;
+    document.getElementById('statWarm').textContent = warmCount || 0;
+  } catch (e) {}
+}
+
+// ===== 页面导航 =====
+function openPage(type) {
+  if (type === 'trash') {
+    document.getElementById('trashPage').classList.add('active');
+    document.getElementById('trashInput').value = '';
+  } else if (type === 'notes') {
+    document.getElementById('notesPage').classList.add('active');
+    renderTagsBar();
+    renderNotes();
+  }
+}
+
+function closePage(pageId) {
+  const page = document.getElementById(pageId);
+  page.style.animation = 'none';
+  page.offsetHeight; // reflow
+  page.style.animation = 'slideDown 0.3s ease forwards';
+  setTimeout(() => {
+    page.classList.remove('active');
+    page.style.animation = '';
+    loadStats();
+  }, 280);
+}
+
+// 添加slideDown动画
+const styleSheet = document.createElement('style');
+styleSheet.textContent = `
+  @keyframes slideDown {
+    from { transform: translateY(0); }
+    to { transform: translateY(100%); }
+  }
+`;
+document.head.appendChild(styleSheet);
+
+// ===== 垃圾桶功能 =====
+async function throwAway() {
+  const input = document.getElementById('trashInput');
+  const text = input.value.trim();
+  if (!text) {
+    showToast('请先写点什么再丢掉吧 ✏️');
+    return;
+  }
+
+  // 显示抛弃动画
+  const overlay = document.getElementById('throwOverlay');
+  const ball = document.getElementById('paperBall');
+  overlay.classList.add('active');
+  ball.className = 'paper-ball';
+
+  await delay(100);
+  ball.classList.add('animate');
+
+  // 更新统计
+  try {
+    const thrown = await db.getStat('thrown');
+    await db.setStat('thrown', (thrown || 0) + 1);
+  } catch (e) {}
+
+  await delay(1300);
+  overlay.classList.remove('active');
+  ball.className = 'paper-ball';
+  input.value = '';
+
+  // 显示祝福
+  await delay(200);
+  showBlessing();
+}
+
+function showBlessing() {
+  const modal = document.getElementById('blessingModal');
+  const emojis = ['🌈', '🌟', '💫', '☀️', '🌸', '🦋', '🍀', '✨', '🌺', '💝'];
+  document.getElementById('blessingEmoji').textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  document.getElementById('blessingText').textContent = BLESSINGS[Math.floor(Math.random() * BLESSINGS.length)];
+  modal.classList.add('active');
+}
+
+function closeBlessingModal() {
+  document.getElementById('blessingModal').classList.remove('active');
+  loadStats();
+}
+
+// ===== 纪念笔记功能 =====
+function renderTagsBar() {
+  const container = document.getElementById('tagsScroll');
+  let html = `<button class="tag-chip ${currentFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">全部</button>`;
+  TAGS.forEach(tag => {
+    const cls = `tag-chip ${tag.positive ? 'positive' : ''} ${currentFilter === tag.name ? 'active' : ''}`;
+    html += `<button class="${cls}" onclick="setFilter('${tag.name}')">${tag.emoji} ${tag.name}</button>`;
+  });
+  container.innerHTML = html;
+}
+
+function setFilter(tag) {
+  currentFilter = tag;
+  renderTagsBar();
+  renderNotes();
+}
+
+function filterNotes() {
+  renderNotes();
+}
+
+function renderNotes() {
+  const container = document.getElementById('notesList');
+  const searchText = document.getElementById('searchInput').value.trim().toLowerCase();
+
+  let filtered = [...allNotes];
+
+  // 按标签过滤
+  if (currentFilter !== 'all') {
+    filtered = filtered.filter(n => n.tag === currentFilter);
+  }
+
+  // 搜索过滤
+  if (searchText) {
+    filtered = filtered.filter(n => n.content.toLowerCase().includes(searchText));
+  }
+
+  // 按时间倒序
+  filtered.sort((a, b) => b.createdAt - a.createdAt);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <div>${searchText ? '没有找到相关笔记' : currentFilter !== 'all' ? '该标签下暂无笔记' : '还没有笔记，快来写一篇吧'}</div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  filtered.forEach(note => {
+    const tagInfo = TAGS.find(t => t.name === note.tag);
+    const isPositive = tagInfo ? tagInfo.positive : false;
+    const date = new Date(note.createdAt);
+    const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    const escapedContent = escapeHtml(note.content);
+
+    html += `
+      <div class="note-item">
+        <div class="note-item-header">
+          <span class="note-tag-badge ${isPositive ? 'positive' : ''}">${tagInfo ? tagInfo.emoji : ''} ${note.tag}</span>
+          <span class="note-date">${dateStr}</span>
+        </div>
+        <div class="note-text">${escapedContent}</div>
+        <div class="note-item-actions">
+          <button class="note-action-btn" onclick="editNote('${note.id}')">✏️ 编辑</button>
+          <button class="note-action-btn delete" onclick="deleteNoteConfirm('${note.id}')">🗑️ 删除</button>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML.replace(/\n/g, '<br>');
+}
+
+// 打开写笔记弹窗
+function openWriteModal(noteId) {
+  editingNoteId = noteId || null;
+  selectedWriteTag = '';
+  const modal = document.getElementById('writeModal');
+  const titleEl = document.getElementById('writePanelTitle');
+  const input = document.getElementById('writeInput');
+  const btnEl = document.getElementById('saveNoteBtn');
+
+  if (noteId) {
+    const note = allNotes.find(n => n.id === noteId);
+    if (note) {
+      titleEl.textContent = '编辑笔记';
+      input.value = note.content;
+      selectedWriteTag = note.tag;
+      btnEl.textContent = '💾 保存修改';
+    }
+  } else {
+    titleEl.textContent = '写笔记';
+    input.value = '';
+    btnEl.textContent = '💾 保存笔记';
+  }
+
+  renderWriteTags();
+  modal.classList.add('active');
+  setTimeout(() => input.focus(), 300);
+}
+
+function closeWriteModal() {
+  document.getElementById('writeModal').classList.remove('active');
+  editingNoteId = null;
+  selectedWriteTag = '';
+}
+
+function renderWriteTags() {
+  const container = document.getElementById('writeTagsGrid');
+  let html = '';
+  TAGS.forEach(tag => {
+    const cls = `write-tag ${tag.positive ? 'positive' : ''} ${selectedWriteTag === tag.name ? 'selected' : ''}`;
+    html += `<button class="${cls}" onclick="selectWriteTag('${tag.name}')">${tag.emoji} ${tag.name}</button>`;
+  });
+  container.innerHTML = html;
+}
+
+function selectWriteTag(name) {
+  selectedWriteTag = name;
+  renderWriteTags();
+}
+
+async function saveNote() {
+  const content = document.getElementById('writeInput').value.trim();
+  if (!content) {
+    showToast('请先写点内容 ✏️');
+    return;
+  }
+  if (!selectedWriteTag) {
+    showToast('请选择一个情绪标签 🏷️');
+    return;
+  }
+
+  try {
+    if (editingNoteId) {
+      // 编辑模式
+      const existingNote = allNotes.find(n => n.id === editingNoteId);
+      if (existingNote) {
+        existingNote.content = content;
+        existingNote.tag = selectedWriteTag;
+        existingNote.updatedAt = Date.now();
+        await db.addNote(existingNote);
+        showToast('笔记已更新 ✅');
+      }
+    } else {
+      // 新建
+      const note = {
+        id: 'note_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+        content,
+        tag: selectedWriteTag,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      await db.addNote(note);
+      allNotes.push(note);
+      showToast('笔记已保存 ✅');
+    }
+
+    closeWriteModal();
+    renderNotes();
+    loadStats();
+  } catch (e) {
+    showToast('保存失败，请重试 ❌');
+    console.error(e);
+  }
+}
+
+function editNote(id) {
+  openWriteModal(id);
+}
+
+function deleteNoteConfirm(id) {
+  showConfirm('确定要删除这条笔记吗？', async () => {
+    try {
+      await db.deleteNote(id);
+      allNotes = allNotes.filter(n => n.id !== id);
+      renderNotes();
+      loadStats();
+      showToast('笔记已删除 🗑️');
+    } catch (e) {
+      showToast('删除失败 ❌');
+    }
+  });
+}
+
+// ===== 给我一点温暖 =====
+async function getWarmth() {
+  // 从美好情绪标签中筛选笔记
+  const warmNotes = allNotes.filter(n => POSITIVE_TAGS.includes(n.tag));
+
+  if (warmNotes.length === 0) {
+    showToast('还没有美好的记录哦，快去写一篇吧 🌸');
+    return;
+  }
+
+  // 随机选取
+  const note = warmNotes[Math.floor(Math.random() * warmNotes.length)];
+  const tagInfo = TAGS.find(t => t.name === note.tag);
+  const date = new Date(note.createdAt);
+  const dateStr = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+
+  document.getElementById('letterBodyText').textContent = note.content;
+  document.getElementById('letterTagInfo').textContent = `${tagInfo ? tagInfo.emoji : ''} ${note.tag}`;
+  document.getElementById('letterDateInfo').textContent = `记录于 ${dateStr}`;
+
+  // 重置状态
+  document.getElementById('envelopeBody').parentElement.style.display = '';
+  document.getElementById('letterContent').style.display = 'none';
+
+  document.getElementById('warmthOverlay').classList.add('active');
+
+  // 更新温暖次数
+  try {
+    const count = await db.getStat('warmCount');
+    await db.setStat('warmCount', (count || 0) + 1);
+  } catch (e) {}
+}
+
+function openLetter() {
+  const envelope = document.getElementById('letterEnvelope');
+  envelope.style.display = 'none';
+  const content = document.getElementById('letterContent');
+  content.style.display = 'block';
+  content.style.animation = 'unfold 0.6s ease';
+}
+
+function closeWarmth() {
+  document.getElementById('warmthOverlay').classList.remove('active');
+  loadStats();
+}
+
+// ===== 主题管理 =====
+function openThemePanel() {
+  document.getElementById('themePanel').classList.add('active');
+  updateThemeOptionsUI();
+  updateBgPreview();
+}
+
+function closeThemePanelOutside(e) {
+  if (e.target === document.getElementById('themePanel')) {
+    document.getElementById('themePanel').classList.remove('active');
+  }
+}
+
+function updateThemeOptionsUI() {
+  const current = document.body.getAttribute('data-theme') || 'blue';
+  document.querySelectorAll('.theme-option').forEach(opt => {
+    opt.classList.toggle('active', opt.getAttribute('data-theme') === current);
+  });
+}
+
+function setTheme(theme, silent) {
+  document.body.setAttribute('data-theme', theme);
+  updateThemeOptionsUI();
+
+  try {
+    db.setSetting('theme', theme);
+  } catch (e) {}
+
+  if (!silent) {
+    showToast('主题已切换 🎨');
+    setTimeout(() => {
+      document.getElementById('themePanel').classList.remove('active');
+    }, 300);
+  }
+}
+
+// ===== 数据管理 =====
+function openDataPanel() {
+  document.getElementById('dataPanel').classList.add('active');
+}
+
+function closeDataPanelOutside(e) {
+  if (e.target === document.getElementById('dataPanel')) {
+    document.getElementById('dataPanel').classList.remove('active');
+  }
+}
+
+async function exportData() {
+  try {
+    const data = await db.exportAll();
+    const jsonStr = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `情绪垃圾桶_备份_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('数据已导出 📤');
+    document.getElementById('dataPanel').classList.remove('active');
+  } catch (e) {
+    showToast('导出失败 ❌');
+    console.error(e);
+  }
+}
+
+function triggerImport() {
+  document.getElementById('importFileInput').click();
+}
+
+async function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+
+    if (!data.notes || !Array.isArray(data.notes)) {
+      showToast('无效的备份文件 ❌');
+      return;
+    }
+
+    showConfirm('导入将覆盖当前所有数据，确定继续吗？', async () => {
+      try {
+        await db.importAll(data);
+        allNotes = await db.getAllNotes();
+
+        if (data.settings) {
+          if (data.settings.theme) {
+            setTheme(data.settings.theme, true);
+          }
+          if (data.settings.backgroundImage) {
+            applyBackground(data.settings.backgroundImage);
+          } else {
+            applyBackground(null);
+          }
+        }
+
+        await loadStats();
+        showToast('数据导入成功 ✅');
+        document.getElementById('dataPanel').classList.remove('active');
+      } catch (err) {
+        showToast('导入失败 ❌');
+        console.error(err);
+      }
+    });
+  } catch (e) {
+    showToast('文件解析失败 ❌');
+    console.error(e);
+  }
+
+  e.target.value = '';
+}
+
+function confirmClearData() {
+  showConfirm('⚠️ 确定要清空所有数据吗？此操作不可恢复！', async () => {
+    try {
+      await db.clearAll();
+      allNotes = [];
+      await loadStats();
+      showToast('所有数据已清空 🗑️');
+      document.getElementById('dataPanel').classList.remove('active');
+    } catch (e) {
+      showToast('清空失败 ❌');
+    }
+  });
+}
+
+// ===== 确认弹窗 =====
+let confirmCallback = null;
+
+function showConfirm(text, onOk) {
+  document.getElementById('confirmText').textContent = text;
+  confirmCallback = onOk;
+  document.getElementById('confirmOkBtn').onclick = async () => {
+    closeConfirm();
+    if (confirmCallback) await confirmCallback();
+  };
+  document.getElementById('confirmModal').classList.add('active');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('active');
+  confirmCallback = null;
+}
+
+// ===== Toast =====
+let toastTimer;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2500);
+}
+// ===== 背景图片管理 =====
+function uploadBackground() {
+  document.getElementById('bgFileInput').click();
+}
+
+async function handleBackgroundUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    showToast('请选择图片文件 🖼️');
+    return;
+  }
+
+  // 限制文件大小为5MB
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('图片太大了，请选择小于5MB的图片 📦');
+    return;
+  }
+
+  try {
+    const reader = new FileReader();
+    reader.onload = async function(event) {
+      const base64 = event.target.result;
+      await db.setSetting('backgroundImage', base64);
+      applyBackground(base64);
+      showToast('背景已设置 ✅');
+      updateBgPreview();
+    };
+    reader.readAsDataURL(file);
+  } catch (e) {
+    showToast('设置失败 ❌');
+    console.error(e);
+  }
+
+  e.target.value = '';
+}
+
+async function removeBackground() {
+  try {
+    await db.setSetting('backgroundImage', null);
+    document.body.style.backgroundImage = '';
+    showToast('背景已移除 🗑️');
+    updateBgPreview();
+  } catch (e) {
+    showToast('移除失败 ❌');
+  }
+}
+
+function applyBackground(base64) {
+  if (base64) {
+    document.body.style.backgroundImage = `url(${base64})`;
+  } else {
+    document.body.style.backgroundImage = '';
+  }
+}
+
+function updateBgPreview() {
+  db.getSetting('backgroundImage').then(bg => {
+    const preview = document.getElementById('bgPreview');
+    if (bg) {
+      preview.textContent = '✓ 已设置背景图片';
+      preview.style.color = 'var(--success)';
+    } else {
+      preview.textContent = '未设置背景';
+      preview.style.color = 'var(--text-secondary)';
+    }
+  });
+}
+// ===== 情绪统计功能 =====
+let currentCalendarDate = new Date();
+
+function openStatsPage() {
+  document.getElementById('statsPage').classList.add('active');
+  currentCalendarDate = new Date();
+  renderStats();
+}
+
+function renderStats() {
+  calculateOverview();
+  renderEmotionBars();
+  renderTrendChart();
+  renderEmotionCalendar();
+}
+
+// 计算总览数据
+function calculateOverview() {
+  const total = allNotes.length;
+  const positive = allNotes.filter(n => POSITIVE_TAGS.includes(n.tag)).length;
+  const negative = total - positive;
+  
+  document.getElementById('totalNotesCount').textContent = total;
+  document.getElementById('positiveCount').textContent = positive;
+  document.getElementById('negativeCount').textContent = negative;
+}
+
+// 渲染情绪条形图
+function renderEmotionBars() {
+  const container = document.getElementById('emotionBars');
+  const tagCounts = {};
+  
+  // 统计每个标签的数量
+  TAGS.forEach(tag => {
+    tagCounts[tag.name] = 0;
+  });
+  
+  allNotes.forEach(note => {
+    if (tagCounts[note.tag] !== undefined) {
+      tagCounts[note.tag]++;
+    }
+  });
+  
+  const maxCount = Math.max(...Object.values(tagCounts), 1);
+  
+  let html = '';
+  TAGS.forEach(tag => {
+    const count = tagCounts[tag.name];
+    const percentage = (count / maxCount) * 100;
+    const fillClass = tag.positive ? 'positive' : '';
+    
+    html += `
+      <div class="emotion-bar-item">
+        <div class="emotion-bar-label">
+          <span>${tag.emoji}</span>
+          <span>${tag.name}</span>
+        </div>
+        <div class="emotion-bar-track">
+          <div class="emotion-bar-fill ${fillClass}" style="width: ${percentage}%">
+            ${count > 0 ? `<span class="emotion-bar-count">${count}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+// 渲染7天趋势图
+function renderTrendChart() {
+  const container = document.getElementById('trendChart');
+  const today = new Date();
+  const days = [];
+  
+  // 获取最近7天
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+    date.setHours(0, 0, 0, 0);
+    days.push(date);
+  }
+  
+  let html = '';
+  let maxTotal = 1;
+  
+  // 先计算最大值
+  days.forEach(day => {
+    const dayStart = day.getTime();
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+    const dayNotes = allNotes.filter(n => n.createdAt >= dayStart && n.createdAt < dayEnd);
+    const total = dayNotes.length;
+    if (total > maxTotal) maxTotal = total;
+  });
+  
+  // 渲染每一天
+  days.forEach(day => {
+    const dayStart = day.getTime();
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+    const dayNotes = allNotes.filter(n => n.createdAt >= dayStart && n.createdAt < dayEnd);
+    
+    const positive = dayNotes.filter(n => POSITIVE_TAGS.includes(n.tag)).length;
+    const negative = dayNotes.length - positive;
+    const total = dayNotes.length;
+    
+    const positiveHeight = total > 0 ? (positive / maxTotal) * 100 : 0;
+    const negativeHeight = total > 0 ? (negative / maxTotal) * 100 : 0;
+    
+    const label = day.getDate() === today.getDate() ? '今天' : `${day.getMonth() + 1}/${day.getDate()}`;
+    
+    html += `
+      <div class="trend-bar">
+        <div class="trend-bar-col trend-bar-positive" style="height: ${positiveHeight}%"></div>
+        <div class="trend-bar-col trend-bar-negative" style="height: ${negativeHeight}%"></div>
+        <div class="trend-bar-label">${label}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+// 渲染情绪日历
+function renderEmotionCalendar() {
+  const container = document.getElementById('emotionCalendar');
+  const year = currentCalendarDate.getFullYear();
+  const month = currentCalendarDate.getMonth();
+  
+  document.getElementById('calendarMonth').textContent = `${year}年${month + 1}月`;
+  
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startWeekday = firstDay.getDay();
+  const daysInMonth = lastDay.getDate();
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  let html = '';
+  
+  // 填充空白
+  for (let i = 0; i < startWeekday; i++) {
+    html += '<div class="calendar-day empty"></div>';
+  }
+  
+  // 填充日期
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(year, month, day);
+    const dateStart = date.getTime();
+    const dateEnd = dateStart + 24 * 60 * 60 * 1000;
+    const dayNotes = allNotes.filter(n => n.createdAt >= dateStart && n.createdAt < dateEnd);
+    
+    const positive = dayNotes.filter(n => POSITIVE_TAGS.includes(n.tag)).length;
+    const negative = dayNotes.length - positive;
+    
+    let className = 'calendar-day';
+    if (dayNotes.length > 0) {
+      className += ' has-note';
+      if (positive > negative) {
+        className += ' positive';
+      } else if (negative > 0) {
+        className += ' negative';
+      }
+    }
+    
+    if (date.getTime() === today.getTime()) {
+      className += ' today';
+    }
+    
+    html += `
+      <div class="${className}">
+        ${day}
+        ${dayNotes.length > 0 ? '<div class="calendar-day-dot"></div>' : ''}
+      </div>
+    `;
+  }
+  
+  container.innerHTML = html;
+}
+
+// 切换月份
+function changeMonth(delta) {
+  currentCalendarDate.setMonth(currentCalendarDate.getMonth() + delta);
+  renderEmotionCalendar();
+}
+
+function verifyPassword() {
+  const input = document.getElementById('lockInput');
+  const password = input.value.trim();
+  const hint = document.getElementById('lockHint');
+  
+  if (!password) {
+    hint.textContent = '请输入密码';
+    return;
+  }
+  
+  db.getSetting('appPassword').then(saved => {
+    if (saved === password) {
+      document.getElementById('lockScreen').classList.remove('active');
+      document.getElementById('app').classList.add('show');
+      updateGreeting();
+      showWelcomeModal();
+      input.value = '';
+      hint.textContent = '';
+      showToast('解锁成功 ✅');    
+    } else {
+      hint.textContent = '密码错误，请重试';
+      input.value = '';
+      input.style.animation = 'shake 0.5s';
+      setTimeout(() => {
+        input.style.animation = '';
+      }, 500);
+    }
+  });
+}
+// 回车键解锁
+document.addEventListener('DOMContentLoaded', function() {
+  const lockInput = document.getElementById('lockInput');
+  if (lockInput) {
+    lockInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        verifyPassword();
+      }
+    });
+  }
+});
+function showLockSettings() {
+  document.getElementById('lockSettingsModal').classList.add('active');
+}
+
+function closeLockSettings() {
+  document.getElementById('lockSettingsModal').classList.remove('active');
+  document.getElementById('newPassword').value = '';
+  document.getElementById('confirmPassword').value = '';
+}
+
+async function savePassword() {
+  const newPwd = document.getElementById('newPassword').value.trim();
+  const confirmPwd = document.getElementById('confirmPassword').value.trim();
+  
+  if (!newPwd) {
+    showToast('请输入新密码 🔑');
+    return;
+  }
+  
+  if (newPwd.length < 4) {
+    showToast('密码至少需要4位 🔒');
+    return;
+  }
+  
+  if (newPwd !== confirmPwd) {
+    showToast('两次密码不一致 ❌');
+    return;
+  }
+  
+  try {
+    await db.setSetting('appPassword', newPwd);
+    showToast('密码设置成功 ✅');
+    closeLockSettings();
+  } catch (e) {
+    showToast('设置失败 ❌');
+  }
+}
+
+async function removePassword() {
+  showConfirm('确定要移除密码保护吗？', async () => {
+    try {
+      await db.setSetting('appPassword', null);
+      showToast('密码保护已移除 🗑️');
+      closeLockSettings();
+    } catch (e) {
+      showToast('移除失败 ❌');
+    }
+  });
+}
+
+// 添加抖动动画
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = `
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+  }
+`;
+document.head.appendChild(shakeStyle);
+// ===== 欢迎弹窗功能 =====
+async function showWelcomeModal() {
+  try {
+    const dismissed = await db.getSetting('welcomeDismissed');
+    if (dismissed === true) {
+      return; // 用户选择了不再提醒
+    }
+    // 延迟一下再弹出，体验更好
+    setTimeout(() => {
+      document.getElementById('welcomeModal').classList.add('active');
+    }, 500);
+  } catch (e) {
+    // 出错也弹出
+    setTimeout(() => {
+      document.getElementById('welcomeModal').classList.add('active');
+    }, 500);
+  }
+}
+
+async function closeWelcomeModal(neverAgain) {
+  document.getElementById('welcomeModal').classList.remove('active');
+  if (neverAgain) {
+    try {
+      await db.setSetting('welcomeDismissed', true);
+      showToast('已设置不再提醒 ✅');
+    } catch (e) {}
+  }
+}
+// ===== 启动 =====
+window.addEventListener('DOMContentLoaded', startLoading);
+</script>
+</body>
+</html>
