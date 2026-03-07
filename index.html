@@ -714,7 +714,10 @@ body::before {
   border-color: var(--danger);
   color: var(--danger);
 }
-
+.note-action-btn.pinned {
+  border-color: var(--warm);
+  color: var(--warm);
+}
 .empty-state {
   text-align: center;
   padding: 60px 20px;
@@ -1437,7 +1440,7 @@ body::before {
   width: 100%;
   height: 100%;
   background: rgba(0,0,0,0.7);
-  z-index: 100000;
+  z-index: 250000;
   align-items: center;
   justify-content: center;
   padding: 20px;
@@ -1682,7 +1685,7 @@ body::before {
   border-radius: 12px;
   color: var(--text-primary);
   font-size: 0.9rem;
-  z-index: 99999;
+  z-index: 300000;
   opacity: 0;
   transition: all 0.3s ease;
   white-space: nowrap;
@@ -1701,7 +1704,7 @@ body::before {
   top: 0; left: 0;
   width: 100%; height: 100%;
   background: rgba(0,0,0,0.6);
-  z-index: 10000;
+  z-index: 500000;
   align-items: center;
   justify-content: center;
   padding: 20px;
@@ -1834,7 +1837,12 @@ body::before {
       <div class="welcome-greeting" id="greetingText">你好呀 ☁️</div>
       <div class="welcome-desc">今天想做点什么呢？</div>
     </div>
-
+<div id="dailyQuoteCard" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; text-align: center; position: relative; overflow: hidden;">
+  <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, var(--accent-glow), transparent); opacity: 0.3; pointer-events: none;"></div>
+  <div style="font-size: 1.2rem; margin-bottom: 8px; position: relative;">🌻</div>
+  <div id="dailyQuoteText" style="font-size: 0.95rem; line-height: 1.8; color: var(--text-primary); position: relative; font-style: italic;"></div>
+  <div id="dailyQuoteAuthor" style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 8px; position: relative;"></div>
+</div>
     <div class="stats-bar" id="statsBar">
       <div class="stat-item">
         <div class="stat-num" id="statThrown">0</div>
@@ -1870,6 +1878,11 @@ body::before {
         <div class="card-icon">🌸</div>
         <div class="card-title">给我一点温暖</div>
         <div class="card-desc">在低落的时候，让一段美好的回忆给你力量</div>
+      </div>
+      <div class="feature-card" onclick="openPage('capsule')">
+        <div class="card-icon">💌</div>
+        <div class="card-title">写给未来的信</div>
+        <div class="card-desc">写一封信给未来的自己，到了那天再打开看看吧</div>
       </div>
     </div>
   </div>
@@ -1936,7 +1949,46 @@ body::before {
   </div>
 </div>
 
+<!-- 时间胶囊页面 -->
+<div class="page-view" id="capsulePage">
+  <div class="page-header">
+    <button class="back-btn" onclick="closePage('capsulePage')">←</button>
+    <div class="page-title">💌 写给未来的信</div>
+  </div>
+  <div class="page-body">
+    <button onclick="openWriteCapsule()" style="width: 100%; padding: 15px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 14px; color: white; font-size: 1.05rem; font-family: inherit; font-weight: bold; cursor: pointer; margin-bottom: 20px; letter-spacing: 1px;">✍️ 写一封新的信</button>
 
+    <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 12px;" id="capsuleCountInfo"></div>
+    <div id="capsuleList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+  </div>
+</div>
+
+<!-- 写胶囊信弹窗 -->
+<div class="write-modal" id="writeCapsuleModal" onclick="if(event.target===this)closeWriteCapsule()">
+  <div class="write-panel">
+    <div class="write-panel-header">
+      <div class="write-panel-title">✍️ 写给未来的自己</div>
+      <button class="write-panel-close" onclick="closeWriteCapsule()">✕</button>
+    </div>
+    <textarea class="write-textarea" id="capsuleInput" placeholder="亲爱的未来的我...&#10;&#10;想对未来的自己说些什么呢？" style="min-height: 180px;"></textarea>
+
+    <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px;">📅 选择开启日期：</div>
+    <input type="date" id="capsuleDate" style="width: 100%; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; color: var(--text-primary); font-size: 1rem; font-family: inherit; outline: none; margin-bottom: 16px; box-sizing: border-box; color-scheme: dark;">
+
+    <button onclick="saveCapsule()" style="width: 100%; padding: 15px; background: linear-gradient(135deg, var(--warm), #ff8f00); border: none; border-radius: 14px; color: white; font-size: 1.05rem; font-family: inherit; font-weight: bold; cursor: pointer; letter-spacing: 1px;">💌 封存这封信</button>
+  </div>
+</div>
+
+<!-- 阅读胶囊信弹窗 -->
+<div class="blessing-modal" id="readCapsuleModal" onclick="if(event.target===this)closeReadCapsule()">
+  <div class="blessing-content" style="text-align: left;">
+    <div style="text-align: center; font-size: 2.5rem; margin-bottom: 12px;">💌</div>
+    <div style="text-align: center; font-family: 'Ma Shan Zheng', cursive; font-size: 1.3rem; color: var(--accent); margin-bottom: 6px;">来自过去的一封信</div>
+    <div style="text-align: center; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 16px;" id="readCapsuleDateInfo"></div>
+    <div style="font-size: 0.95rem; line-height: 1.8; color: var(--text-primary); white-space: pre-wrap; word-break: break-word; max-height: 300px; overflow-y: auto; padding: 16px; background: var(--bg-secondary); border-radius: 12px; margin-bottom: 20px;" id="readCapsuleContent"></div>
+    <button onclick="closeReadCapsule()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: white; font-size: 1rem; font-family: inherit; font-weight: bold; cursor: pointer;">收好这份回忆 💕</button>
+  </div>
+</div>
 <!-- 纪念笔记页面 -->
 <div class="page-view" id="notesPage">
   <div class="page-header">
@@ -1946,6 +1998,7 @@ body::before {
   <div class="page-body">
     <div class="note-actions-bar">
       <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索笔记内容..." oninput="filterNotes()">
+      <button class="add-note-btn" onclick="openTagManager()" style="background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); font-size: 1.1rem;" title="管理标签">🏷️</button>
       <button class="add-note-btn" onclick="openWriteModal()">+</button>
     </div>
     <div class="tags-scroll" id="tagsScroll"></div>
@@ -2139,13 +2192,18 @@ body::before {
     </div>
 
     <div class="welcome-modal-section">
+      <div class="welcome-modal-section">
       <div class="welcome-modal-section-title">📖 使用教程</div>
       <p>🗑️ <b>垃圾桶</b>：写下让你不开心的事，然后把它丢掉，获得一句温暖的祝福。</p>
-      <p>📝 <b>纪念笔记</b>：记录生活中的喜怒哀乐，为每条笔记标记情绪标签。</p>
-      <p>📊 <b>情绪统计</b>：查看你的情绪分布、趋势变化和情绪日历。</p>
+      <p>📝 <b>纪念笔记</b>：记录生活中的喜怒哀乐，支持自定义情绪标签、置顶、搜索。</p>
+      <p>📊 <b>情绪统计</b>：查看你的情绪分布、7天趋势变化和情绪日历。</p>
       <p>🌸 <b>给我温暖</b>：从你记录的美好回忆中，随机收到一封温暖的信。</p>
-      <p>🎨 <b>主题切换</b>：支持蓝黑、粉白、黑白、紫黑四种主题，还可以自定义背景。</p>
+      <p>💌 <b>写给未来的信</b>：给未来的自己写一封信，到了指定日期才能拆开。</p>
+      <p>🏷️ <b>标签管理</b>：在笔记页面点击标签图标，可以添加或删除自定义情绪标签。</p>
+      <p>🌻 <b>每日暖心话</b>：每天首页会展示一句不同的暖心语录，陪你开启新一天。</p>
+      <p>🎨 <b>主题与背景</b>：支持四种主题色，还可以上传自定义背景图片。</p>
       <p>🔐 <b>密码保护</b>：在数据管理中设置密码，保护你的隐私。</p>
+      <p>📦 <b>数据管理</b>：支持导出备份和导入恢复，换设备也不怕丢数据。</p>
     </div>
 
     <div class="welcome-modal-divider"></div>
@@ -2161,6 +2219,33 @@ body::before {
     </div>
   </div>
 </div>
+<!-- 标签管理弹窗 -->
+<div class="write-modal" id="tagManagerModal" onclick="if(event.target===this)closeTagManager()">
+  <div class="write-panel">
+    <div class="write-panel-header">
+      <div class="write-panel-title">🏷️ 管理情绪标签</div>
+      <button class="write-panel-close" onclick="closeTagManager()">✕</button>
+    </div>
+
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; overflow: hidden; box-sizing: border-box;">
+      <div style="font-size: 0.9rem; font-weight: bold; margin-bottom: 12px;">添加新标签</div>
+      <div style="display: flex; gap: 8px; margin-bottom: 10px; width: 100%; overflow: hidden;">
+        <input type="text" id="newTagEmoji" placeholder="Emoji" maxlength="4" style="width: 60px; flex-shrink: 0; padding: 10px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; color: var(--text-primary); font-size: 1.2rem; text-align: center; font-family: inherit; outline: none; box-sizing: border-box;">
+        <input type="text" id="newTagName" placeholder="标签名称" maxlength="8" style="flex: 1; min-width: 0; padding: 10px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; color: var(--text-primary); font-size: 0.95rem; font-family: inherit; outline: none; box-sizing: border-box;">
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+        <label style="font-size: 0.85rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="newTagPositive" style="width: 18px; height: 18px; accent-color: var(--accent);">
+          加入「给我一点温暖」（正面情绪）
+        </label>
+      </div>
+      <button onclick="handleAddTag()" style="width: 100%; padding: 11px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 10px; color: white; font-size: 0.95rem; font-family: inherit; font-weight: bold; cursor: pointer;">➕ 添加标签</button>
+    </div>
+
+    <div style="font-size: 0.9rem; font-weight: bold; margin-bottom: 10px;">当前所有标签</div>
+    <div id="tagManagerList" style="display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;"></div>
+  </div>
+</div>
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
@@ -2173,7 +2258,7 @@ body::before {
 class EmotionDB {
   constructor() {
     this.dbName = 'EmotionTrashDB';
-    this.dbVersion = 1;
+    this.dbVersion = 2;
     this.db = null;
   }
 
@@ -2189,6 +2274,10 @@ class EmotionDB {
         }
         if (!db.objectStoreNames.contains('stats')) {
           db.createObjectStore('stats', { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains('capsules')) {
+          const capStore = db.createObjectStore('capsules', { keyPath: 'id' });
+          capStore.createIndex('openDate', 'openDate', { unique: false });
         }
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings', { keyPath: 'key' });
@@ -2272,27 +2361,68 @@ class EmotionDB {
 
   clearAll() {
     return new Promise((resolve, reject) => {
-      const tx = this.db.transaction(['notes', 'stats', 'settings'], 'readwrite');
-      tx.objectStore('notes').clear();
-      tx.objectStore('stats').clear();
-      tx.objectStore('settings').clear();
-      tx.oncomplete = () => resolve();
-      tx.onerror = (e) => reject(e.target.error);
+      try {
+        const storeNames = [];
+        for (let i = 0; i < this.db.objectStoreNames.length; i++) {
+          storeNames.push(this.db.objectStoreNames[i]);
+        }
+        if (storeNames.length === 0) {
+          resolve();
+          return;
+        }
+        const tx = this.db.transaction(storeNames, 'readwrite');
+        storeNames.forEach(name => {
+          tx.objectStore(name).clear();
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+addCapsule(capsule) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('capsules', 'readwrite');
+      const request = store.put(capsule);
+      request.onsuccess = () => resolve(capsule);
+      request.onerror = (e) => reject(e.target.error);
     });
   }
 
+  deleteCapsule(id) {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('capsules', 'readwrite');
+      const request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  getAllCapsules() {
+    return new Promise((resolve, reject) => {
+      const store = this._getStore('capsules');
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
   async exportAll() {
     const notes = await this.getAllNotes();
     const thrown = await this.getStat('thrown');
     const warmCount = await this.getStat('warmCount');
     const theme = await this.getSetting('theme');
     const backgroundImage = await this.getSetting('backgroundImage');
+    const customTags = await this.getSetting('customTags');
+    let capsules = [];
+    try { capsules = await this.getAllCapsules(); } catch(e) {}
     return {
-      version: 1,
+      version: 2,
       exportDate: new Date().toISOString(),
       notes,
       stats: { thrown, warmCount },
-      settings: { theme, backgroundImage }
+      settings: { theme, backgroundImage, customTags },
+      capsules
     };
   }
 
@@ -2307,12 +2437,20 @@ class EmotionDB {
       if (data.stats.thrown !== undefined) await this.setStat('thrown', data.stats.thrown);
       if (data.stats.warmCount !== undefined) await this.setStat('warmCount', data.stats.warmCount);
     }
+    if (data.capsules && Array.isArray(data.capsules)) {
+      for (const cap of data.capsules) {
+        try { await this.addCapsule(cap); } catch(e) {}
+      }
+    }
     if (data.settings) {
       if (data.settings.theme) {
         await this.setSetting('theme', data.settings.theme);
       }
       if (data.settings.backgroundImage !== undefined) {
         await this.setSetting('backgroundImage', data.settings.backgroundImage);
+      }
+      if (data.settings.customTags !== undefined) {
+        await this.setSetting('customTags', data.settings.customTags);
       }
     }
   }
@@ -2321,7 +2459,7 @@ class EmotionDB {
 const db = new EmotionDB();
 
 // ===== 情绪标签定义 =====
-const TAGS = [
+const DEFAULT_TAGS = [
   { name: '开心', emoji: '😊', positive: true },
   { name: '感动', emoji: '🥹', positive: true },
   { name: '幸福', emoji: '🥰', positive: true },
@@ -2336,7 +2474,58 @@ const TAGS = [
   { name: '平静', emoji: '🍃', positive: false }
 ];
 
-const POSITIVE_TAGS = TAGS.filter(t => t.positive).map(t => t.name);
+let TAGS = [...DEFAULT_TAGS];
+let POSITIVE_TAGS = TAGS.filter(t => t.positive).map(t => t.name);
+
+function refreshPositiveTags() {
+  POSITIVE_TAGS = TAGS.filter(t => t.positive).map(t => t.name);
+}
+
+async function loadCustomTags() {
+  try {
+    const custom = await db.getSetting('customTags');
+    if (custom && Array.isArray(custom) && custom.length > 0) {
+      TAGS = [...DEFAULT_TAGS, ...custom];
+    } else {
+      TAGS = [...DEFAULT_TAGS];
+    }
+    refreshPositiveTags();
+  } catch (e) {
+    TAGS = [...DEFAULT_TAGS];
+    refreshPositiveTags();
+  }
+}
+
+async function saveCustomTags() {
+  const custom = TAGS.filter(t => {
+    return !DEFAULT_TAGS.some(d => d.name === t.name && d.emoji === t.emoji);
+  });
+  await db.setSetting('customTags', custom);
+  refreshPositiveTags();
+}
+
+async function addCustomTag(name, emoji, positive) {
+  if (!name || !emoji) return false;
+  name = name.trim();
+  emoji = emoji.trim();
+  if (TAGS.some(t => t.name === name)) {
+    showToast('该标签名已存在 ❌');
+    return false;
+  }
+  TAGS.push({ name, emoji, positive: !!positive });
+  await saveCustomTags();
+  return true;
+}
+
+async function removeCustomTag(name) {
+  const isDefault = DEFAULT_TAGS.some(t => t.name === name);
+  if (isDefault) {
+    showToast('默认标签不能删除 ❌');
+    return;
+  }
+  TAGS = TAGS.filter(t => t.name !== name);
+  await saveCustomTags();
+}
 
 // ===== 祝福语 =====
 const BLESSINGS = [
@@ -2509,25 +2698,30 @@ async function startLoading() {
   // 加载统计
   await loadStats();
   // 加载笔记
+  await loadCustomTags();
+  await loadCapsules();
   allNotes = await db.getAllNotes();
 
   await delay(600);
 
   // 检查是否需要密码验证
   const hasPassword = await db.getSetting('appPassword');
-  
-  document.getElementById('loadingScreen').classList.add('fade-out');
-  setTimeout(() => {
-    document.getElementById('loadingScreen').style.display = 'none';
-    if (hasPassword) {
-      document.getElementById('lockScreen').classList.add('active');
-      document.getElementById('lockInput').focus();
-    } else {
-      document.getElementById('app').classList.add('show');
-      updateGreeting();
-      showWelcomeModal();
-    }
-  }, 800);
+    const isLocked = hasPassword && hasPassword !== null && hasPassword !== '';
+
+    document.getElementById('loadingScreen').classList.add('fade-out');
+    setTimeout(() => {
+      document.getElementById('loadingScreen').style.display = 'none';
+      if (isLocked) {
+        document.getElementById('lockScreen').classList.add('active');
+        document.getElementById('lockInput').focus();
+      } else {
+        document.getElementById('app').classList.add('show');
+        updateGreeting();
+        showDailyQuote();
+        checkCapsuleReminders();
+        showWelcomeModal();
+      }
+    }, 800);
 }
 
 function delay(ms) {
@@ -2568,6 +2762,10 @@ function openPage(type) {
     document.getElementById('notesPage').classList.add('active');
     renderTagsBar();
     renderNotes();
+  }
+  else if (type === 'capsule') {
+    document.getElementById('capsulePage').classList.add('active');
+    renderCapsuleList();
   }
 }
 
@@ -2677,8 +2875,12 @@ function renderNotes() {
     filtered = filtered.filter(n => n.content.toLowerCase().includes(searchText));
   }
 
-  // 按时间倒序
-  filtered.sort((a, b) => b.createdAt - a.createdAt);
+// 按置顶优先，再按时间倒序
+  filtered.sort((a, b) => {
+    if (a.pinned && !b.pinned) return -1;
+    if (!a.pinned && b.pinned) return 1;
+    return b.createdAt - a.createdAt;
+  });
 
   if (filtered.length === 0) {
     container.innerHTML = `
@@ -2706,6 +2908,7 @@ function renderNotes() {
         </div>
         <div class="note-text">${escapedContent}</div>
         <div class="note-item-actions">
+        <button class="note-action-btn ${note.pinned ? 'pinned' : ''}" onclick="togglePin('${note.id}')">${note.pinned ? '📌 取消置顶' : '📌 置顶'}</button>
           <button class="note-action-btn" onclick="editNote('${note.id}')">✏️ 编辑</button>
           <button class="note-action-btn delete" onclick="deleteNoteConfirm('${note.id}')">🗑️ 删除</button>
         </div>
@@ -2833,7 +3036,22 @@ function deleteNoteConfirm(id) {
     }
   });
 }
-
+// ===== 置顶功能 =====
+async function togglePin(id) {
+  const note = allNotes.find(n => n.id === id);
+  if (!note) return;
+  
+  note.pinned = !note.pinned;
+  note.updatedAt = Date.now();
+  
+  try {
+    await db.addNote(note);
+    renderNotes();
+    showToast(note.pinned ? '已置顶 📌' : '已取消置顶');
+  } catch (e) {
+    showToast('操作失败 ❌');
+  }
+}
 // ===== 给我一点温暖 =====
 async function getWarmth() {
   // 从美好情绪标签中筛选笔记
@@ -2932,19 +3150,71 @@ async function exportData() {
     const data = await db.exportAll();
     const jsonStr = JSON.stringify(data, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
+    const fileName = `情绪垃圾桶_备份_${new Date().toISOString().slice(0, 10)}.json`;
+
+    // 方法1：尝试使用 Web Share API（APK和手机浏览器友好）
+    if (navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], fileName, { type: 'application/json' });
+        const shareData = { files: [file], title: '情绪垃圾桶备份' };
+        if (navigator.canShare(shareData)) {
+          await navigator.share(shareData);
+          showToast('数据已分享 📤');
+          document.getElementById('dataPanel').classList.remove('active');
+          return;
+        }
+      } catch (shareErr) {
+        // 用户取消分享或不支持，继续尝试其他方法
+        if (shareErr.name === 'AbortError') {
+          return; // 用户主动取消
+        }
+      }
+    }
+
+    // 方法2：尝试常规下载
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `情绪垃圾桶_备份_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = fileName;
+    a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+
     showToast('数据已导出 📤');
     document.getElementById('dataPanel').classList.remove('active');
   } catch (e) {
-    showToast('导出失败 ❌');
-    console.error(e);
+    // 方法3：如果以上都失败，把数据显示出来让用户手动复制
+    try {
+      const data = await db.exportAll();
+      const jsonStr = JSON.stringify(data);
+      await copyToClipboard(jsonStr);
+      showToast('已复制到剪贴板，请粘贴保存为.json文件 📋');
+      document.getElementById('dataPanel').classList.remove('active');
+    } catch (e2) {
+      showToast('导出失败，请截图保存 ❌');
+      console.error(e, e2);
+    }
+  }
+}
+
+// 复制到剪贴板的辅助函数
+async function copyToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+  } else {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
   }
 }
 
@@ -2957,7 +3227,7 @@ async function importData(e) {
   if (!file) return;
 
   try {
-    const text = await file.text();
+    const text = await readFileAsText(file);
     const data = JSON.parse(text);
 
     if (!data.notes || !Array.isArray(data.notes)) {
@@ -2969,7 +3239,8 @@ async function importData(e) {
       try {
         await db.importAll(data);
         allNotes = await db.getAllNotes();
-
+        await loadCustomTags();
+        try { await loadCapsules(); } catch(e) {}
         if (data.settings) {
           if (data.settings.theme) {
             setTheme(data.settings.theme, true);
@@ -2997,16 +3268,16 @@ async function importData(e) {
   e.target.value = '';
 }
 
-function confirmClearData() {
-  showConfirm('⚠️ 确定要清空所有数据吗？此操作不可恢复！', async () => {
-    try {
-      await db.clearAll();
-      allNotes = [];
-      await loadStats();
-      showToast('所有数据已清空 🗑️');
-      document.getElementById('dataPanel').classList.remove('active');
-    } catch (e) {
-      showToast('清空失败 ❌');
+// 兼容读取文件的辅助函数
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    if (file.text) {
+      file.text().then(resolve).catch(reject);
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(file);
     }
   });
 }
@@ -3018,8 +3289,9 @@ function showConfirm(text, onOk) {
   document.getElementById('confirmText').textContent = text;
   confirmCallback = onOk;
   document.getElementById('confirmOkBtn').onclick = async () => {
+    const cb = confirmCallback;
     closeConfirm();
-    if (confirmCallback) await confirmCallback();
+    if (cb) await cb();
   };
   document.getElementById('confirmModal').classList.add('active');
 }
@@ -3310,6 +3582,8 @@ function verifyPassword() {
       document.getElementById('lockScreen').classList.remove('active');
       document.getElementById('app').classList.add('show');
       updateGreeting();
+      showDailyQuote();
+      checkCapsuleReminders();
       showWelcomeModal();
       input.value = '';
       hint.textContent = '';
@@ -3376,7 +3650,7 @@ async function savePassword() {
 async function removePassword() {
   showConfirm('确定要移除密码保护吗？', async () => {
     try {
-      await db.setSetting('appPassword', null);
+      await db.setSetting('appPassword', '');
       showToast('密码保护已移除 🗑️');
       closeLockSettings();
     } catch (e) {
@@ -3398,7 +3672,7 @@ document.head.appendChild(shakeStyle);
 // ===== 欢迎弹窗功能 =====
 async function showWelcomeModal() {
   try {
-    const dismissed = await db.getSetting('welcomeDismissed');
+    const dismissed = await db.getSetting('welcomeDismissedV2');
     if (dismissed === true) {
       return; // 用户选择了不再提醒
     }
@@ -3418,10 +3692,310 @@ async function closeWelcomeModal(neverAgain) {
   document.getElementById('welcomeModal').classList.remove('active');
   if (neverAgain) {
     try {
-      await db.setSetting('welcomeDismissed', true);
+      await db.setSetting('welcomeDismissedV2', true);
       showToast('已设置不再提醒 ✅');
     } catch (e) {}
   }
+}
+// ===== 时间胶囊功能 =====
+let allCapsules = [];
+
+async function loadCapsules() {
+  try {
+    allCapsules = await db.getAllCapsules();
+  } catch (e) {
+    allCapsules = [];
+  }
+}
+
+function openWriteCapsule() {
+  document.getElementById('capsuleInput').value = '';
+  // 默认日期设为一个月后
+  const defaultDate = new Date();
+  defaultDate.setMonth(defaultDate.getMonth() + 1);
+  document.getElementById('capsuleDate').value = defaultDate.toISOString().slice(0, 10);
+  // 设置最小日期为明天
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  document.getElementById('capsuleDate').min = tomorrow.toISOString().slice(0, 10);
+  document.getElementById('writeCapsuleModal').classList.add('active');
+}
+
+function closeWriteCapsule() {
+  document.getElementById('writeCapsuleModal').classList.remove('active');
+}
+
+async function saveCapsule() {
+  const content = document.getElementById('capsuleInput').value.trim();
+  const dateStr = document.getElementById('capsuleDate').value;
+
+  if (!content) {
+    showToast('请写点什么给未来的自己吧 ✏️');
+    return;
+  }
+  if (!dateStr) {
+    showToast('请选择一个未来的日期 📅');
+    return;
+  }
+
+  const openDate = new Date(dateStr + 'T00:00:00').getTime();
+  const now = Date.now();
+  if (openDate <= now) {
+    showToast('请选择一个未来的日期哦 📅');
+    return;
+  }
+
+  const capsule = {
+    id: 'cap_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+    content,
+    openDate,
+    createdAt: now,
+    opened: false
+  };
+
+  try {
+    await db.addCapsule(capsule);
+    allCapsules.push(capsule);
+    closeWriteCapsule();
+    renderCapsuleList();
+    showToast('信已封存，等待未来的你来拆开 💌');
+  } catch (e) {
+    showToast('保存失败 ❌');
+    console.error(e);
+  }
+}
+
+function renderCapsuleList() {
+  const container = document.getElementById('capsuleList');
+  const info = document.getElementById('capsuleCountInfo');
+  const now = Date.now();
+
+  const sorted = [...allCapsules].sort((a, b) => a.openDate - b.openDate);
+
+  info.textContent = `共 ${sorted.length} 封信`;
+
+  if (sorted.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">💌</div>
+        <div>还没有写过信，快给未来的自己写一封吧</div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  sorted.forEach(cap => {
+    const openDate = new Date(cap.openDate);
+    const createDate = new Date(cap.createdAt);
+    const openDateStr = `${openDate.getFullYear()}-${String(openDate.getMonth() + 1).padStart(2, '0')}-${String(openDate.getDate()).padStart(2, '0')}`;
+    const createDateStr = `${createDate.getFullYear()}-${String(createDate.getMonth() + 1).padStart(2, '0')}-${String(createDate.getDate()).padStart(2, '0')}`;
+
+    const canOpen = now >= cap.openDate;
+    const daysLeft = Math.ceil((cap.openDate - now) / (1000 * 60 * 60 * 24));
+
+    let statusText, statusColor, statusIcon;
+    if (cap.opened) {
+      statusText = '已读';
+      statusColor = 'var(--text-secondary)';
+      statusIcon = '📖';
+    } else if (canOpen) {
+      statusText = '可以打开了！';
+      statusColor = 'var(--success)';
+      statusIcon = '🎉';
+    } else {
+      statusText = `还有 ${daysLeft} 天`;
+      statusColor = 'var(--warm)';
+      statusIcon = '⏳';
+    }
+
+    html += `
+      <div class="note-item" style="${canOpen && !cap.opened ? 'border-color: var(--success); box-shadow: 0 0 12px rgba(105,240,174,0.2);' : ''}">
+        <div class="note-item-header">
+          <span class="note-tag-badge" style="background: ${canOpen && !cap.opened ? 'rgba(105,240,174,0.15)' : 'var(--accent-glow)'}; color: ${statusColor};">${statusIcon} ${statusText}</span>
+          <span class="note-date">写于 ${createDateStr}</span>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px;">📅 开启日期：${openDateStr}</div>
+        <div class="note-text" style="${!canOpen ? 'filter: blur(6px); user-select: none; pointer-events: none;' : ''}">${canOpen ? escapeHtml(cap.content) : '这封信还没到开启的时间哦...'}</div>
+        <div class="note-item-actions">
+          ${canOpen ? `<button class="note-action-btn" onclick="readCapsule('${cap.id}')" style="border-color: var(--accent); color: var(--accent);">${cap.opened ? '📖 再读一次' : '💌 拆开看看'}</button>` : ''}
+          <button class="note-action-btn delete" onclick="deleteCapsuleConfirm('${cap.id}')">🗑️ 删除</button>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+async function readCapsule(id) {
+  const cap = allCapsules.find(c => c.id === id);
+  if (!cap) return;
+
+  if (!cap.opened) {
+    cap.opened = true;
+    try {
+      await db.addCapsule(cap);
+    } catch (e) {}
+  }
+
+  const createDate = new Date(cap.createdAt);
+  const createStr = `${createDate.getFullYear()}年${createDate.getMonth() + 1}月${createDate.getDate()}日`;
+  const openDate = new Date(cap.openDate);
+  const openStr = `${openDate.getFullYear()}年${openDate.getMonth() + 1}月${openDate.getDate()}日`;
+
+  document.getElementById('readCapsuleDateInfo').textContent = `写于 ${createStr} · 开启于 ${openStr}`;
+  document.getElementById('readCapsuleContent').textContent = cap.content;
+  document.getElementById('readCapsuleModal').classList.add('active');
+  renderCapsuleList();
+}
+
+function closeReadCapsule() {
+  document.getElementById('readCapsuleModal').classList.remove('active');
+}
+
+function deleteCapsuleConfirm(id) {
+  showConfirm('确定要删除这封信吗？此操作不可恢复。', async () => {
+    try {
+      await db.deleteCapsule(id);
+      allCapsules = allCapsules.filter(c => c.id !== id);
+      renderCapsuleList();
+      showToast('信已删除 🗑️');
+    } catch (e) {
+      showToast('删除失败 ❌');
+    }
+  });
+}
+
+// 检查是否有到期的胶囊并提醒
+async function checkCapsuleReminders() {
+  const now = Date.now();
+  const todayStr = new Date().toDateString();
+  const lastCheck = localStorage.getItem('capsuleLastCheck');
+
+  if (lastCheck === todayStr) return;
+  localStorage.setItem('capsuleLastCheck', todayStr);
+
+  const ready = allCapsules.filter(c => !c.opened && c.openDate <= now);
+  if (ready.length > 0) {
+    setTimeout(() => {
+      showToast(`💌 有 ${ready.length} 封信可以拆开了！`);
+    }, 2000);
+  }
+}
+// ===== 标签管理功能 =====
+function openTagManager() {
+  document.getElementById('tagManagerModal').classList.add('active');
+  renderTagManagerList();
+}
+
+function closeTagManager() {
+  document.getElementById('tagManagerModal').classList.remove('active');
+}
+
+function renderTagManagerList() {
+  const container = document.getElementById('tagManagerList');
+  let html = '';
+  TAGS.forEach(tag => {
+    const isDefault = DEFAULT_TAGS.some(d => d.name === tag.name && d.emoji === tag.emoji);
+    html += `
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 1.2rem;">${tag.emoji}</span>
+          <span style="font-size: 0.92rem;">${tag.name}</span>
+          ${tag.positive ? '<span style="font-size: 0.7rem; padding: 2px 8px; background: rgba(105,240,174,0.15); color: var(--success); border-radius: 8px;">温暖</span>' : ''}
+          ${isDefault ? '<span style="font-size: 0.7rem; padding: 2px 8px; background: var(--accent-glow); color: var(--accent); border-radius: 8px;">默认</span>' : '<span style="font-size: 0.7rem; padding: 2px 8px; background: rgba(255,171,64,0.15); color: var(--warm); border-radius: 8px;">自定义</span>'}
+        </div>
+        ${isDefault ? '' : `<button onclick="handleRemoveTag('${tag.name}')" style="padding: 4px 10px; border: 1px solid rgba(255,82,82,0.3); background: transparent; color: var(--danger); border-radius: 8px; font-size: 0.78rem; cursor: pointer; font-family: inherit;">删除</button>`}
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+async function handleAddTag() {
+  const emoji = document.getElementById('newTagEmoji').value.trim();
+  const name = document.getElementById('newTagName').value.trim();
+  const positive = document.getElementById('newTagPositive').checked;
+
+  if (!emoji) {
+    showToast('请输入一个Emoji表情 😊');
+    return;
+  }
+  if (!name) {
+    showToast('请输入标签名称 ✏️');
+    return;
+  }
+
+  const ok = await addCustomTag(name, emoji, positive);
+  if (ok) {
+    document.getElementById('newTagEmoji').value = '';
+    document.getElementById('newTagName').value = '';
+    document.getElementById('newTagPositive').checked = false;
+    renderTagManagerList();
+    showToast('标签已添加 ✅');
+  }
+}
+
+async function handleRemoveTag(name) {
+  showConfirm(`确定要删除标签「${name}」吗？\n已使用该标签的笔记不会被删除，但标签会显示为未知。`, async () => {
+    await removeCustomTag(name);
+    renderTagManagerList();
+    showToast('标签已删除 🗑️');
+  });
+}
+// ===== 每日一句暖心话 =====
+const DAILY_QUOTES = [
+  { text: "你今天的每一次呼吸，都是生命在告诉你：你值得继续。", author: "" },
+  { text: "世界上最温柔的力量，是你对自己说的那句。", author: "" },
+  { text: "生活不会辜负每一个温柔的人，只是时间还没到。", author: "" },
+  { text: "你不必完美，你只需要真实。", author: "" },
+  { text: "星星发光是为了让每一个人，有一天都能找到属于自己的星星。", author: "——小王子" },
+  { text: "万物皆有裂痕，那是光照进来的地方。", author: "——莱昂纳德·科恩" },
+  { text: "你那么努力地活着，一定会被看见的。", author: "" },
+  { text: "每一个不曾起舞的日子，都是对生命的辜负。", author: "——尼采" },
+  { text: "温柔是宝藏，你不需要为拥有它而道歉。", author: "" },
+  { text: "你所浪费的今天，是昨天殒落之人所奢望的明天。", author: "" },
+  { text: "就算世界偶尔薄凉，内心也要繁花似锦。", author: "" },
+  { text: "慢慢来，比较快。", author: "" },
+  { text: "你要相信，所有的好运都在路上。", author: "" },
+  { text: "允许一切发生，然后继续走下去。", author: "" },
+  { text: "今天也辛苦了，请好好犒劳自己。", author: "" },
+  { text: "没有一个冬天不可逾越，没有一个春天不会来临。", author: "" },
+  { text: "你是自己的太阳，不需要借谁的光。", author: "" },
+  { text: "人生没有白走的路，每一步都算数。", author: "" },
+  { text: "请相信，那些偷偷溜走的时光，催老了我们的容颜，却丰盈了我们的人生。", author: "" },
+  { text: "保持热爱，奔赴山海。", author: "" },
+  { text: "生活明朗，万物可爱，人间值得，未来可期。", author: "" },
+  { text: "你笑起来真好看，像春天的花一样。", author: "" },
+  { text: "别担心，你正在成为最好的自己。", author: "" },
+  { text: "凡是过往，皆为序章。", author: "——莎士比亚" },
+  { text: "用自己的步调走路就好，不必与别人比较。", author: "" },
+  { text: "你值得世间所有的美好。", author: "" },
+  { text: "一切都是最好的安排。", author: "" },
+  { text: "愿你所有的努力，都不被辜负。", author: "" },
+  { text: "无论如何，请温柔地对待自己。", author: "" },
+  { text: "今日份的小确幸，正在向你赶来的路上。", author: "" },
+  { text: "世事千帆过，前方终会是温柔和月光。", author: "" }
+];
+
+function showDailyQuote() {
+  const today = new Date().toDateString();
+  const savedDate = localStorage.getItem('dailyQuoteDate');
+  const savedIndex = localStorage.getItem('dailyQuoteIndex');
+  
+  let index;
+  if (savedDate === today && savedIndex !== null) {
+    index = parseInt(savedIndex);
+  } else {
+    index = Math.floor(Math.random() * DAILY_QUOTES.length);
+    localStorage.setItem('dailyQuoteDate', today);
+    localStorage.setItem('dailyQuoteIndex', index);
+  }
+  
+  const quote = DAILY_QUOTES[index];
+  document.getElementById('dailyQuoteText').textContent = quote.text;
+  document.getElementById('dailyQuoteAuthor').textContent = quote.author || '';
 }
 // ===== 启动 =====
 window.addEventListener('DOMContentLoaded', startLoading);
